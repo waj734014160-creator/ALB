@@ -70,6 +70,7 @@
 | `ALB_MAIN/docs/migrations/0.4.5.md` | 记录二阶 Hz、静态、任意传递函数、迁移规则和参考边界。 |
 | `ALB_MAIN/docs/migrations/0.4.6.md` | 记录 `control.control_period`、仿真步长调整与警告、ROS2 积分器选项、结果元数据、冻结参考和能力边界。 |
 | `ALB_MAIN/docs/migrations/0.4.7.md` | 记录预测-校正积分器、`time_grid.predictor_corrector` 选项、存档/回退协议、结果元数据、冻结参考和能力边界。 |
+| `ALB_MAIN/docs/migrations/0.4.7_local_validation.json` | 记录 Windows 本地全量测试、类型增量、参考哈希、真实模型结果和原工作区保留证据，不替代正式发布验收。 |
 | `ALB_MAIN/docs/migrations/0.2.0_external_consumer_audit.json` | declared 外部调用者的路径、哈希、旧 import 和迁移目标快照。 |
 | `ALB_MAIN/docs/migrations/0.2.0_paper_work_post_migration_audit.json` | PAPER_WORK 的 0.2 迁移后哈希、模型校验、验证摘要与保留边界。 |
 | `ALB_MAIN/docs/migrations/0.2.0_surrogate_train_post_migration_audit.json` | SURROGATE_TRAIN 的 0.2 迁移后提交、模型校验、验证摘要与保留边界。 |

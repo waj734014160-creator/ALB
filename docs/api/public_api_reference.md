@@ -6,7 +6,7 @@
 
 - 包版本：`0.4.7`
 - 公开符号数：`29`
-- 接口表面摘要：`sha256:2c3365d330e66371`
+- 接口表面摘要：`sha256:5f9272863e61ac20`
 - 重新生成：`python tools/docs/generate_public_api_reference.py`
 - 一致性检查：`python tools/docs/generate_public_api_reference.py --check`
 
@@ -21,7 +21,7 @@
 | `AnalysisResult` | 类 | 分析服务返回的不可变通用结果，保存数值结果、诊断元数据和收敛状态。 | `ALB/api/results.py:175` |
 | `Bearing` | 类 | 单个已构建轴承的用户 facade，负责顺序计算、最新结果读取、诊断和独立分析入口。 | `ALB/api/bearing.py:26` |
 | `BearingAnalysis` | 类 | 基于一个 Bearing 配置执行状态隔离的静平衡、轨迹、动态系数和谐波线性化。 | `ALB/api/analysis.py:987` |
-| `BearingConfig` | 类 | 严格校验、深度冻结的 0.4 轴承配置，支持安全覆盖、扫描和序列化。 | `ALB/api/config.py:624` |
+| `BearingConfig` | 类 | 严格校验、深度冻结的 0.4 轴承配置，支持安全覆盖、扫描和序列化。 | `ALB/api/config.py:625` |
 | `BearingMount` | 类 | 把一个不可变轴承配置固定挂载到转子节点，并可附加单位和阀芯命令适配器。 | `ALB/api/simulation.py:165` |
 | `BearingResult` | 类 | 一次成功二维轴承计算的不可变结果，包含力、时间、单位、收敛状态和完整诊断。 | `ALB/api/results.py:42` |
 | `BuildError` | 异常 | 配置已经通过校验，但对应 runtime 无法完成装配时抛出的稳定异常。 | `ALB/api/errors.py:26` |
@@ -43,7 +43,7 @@
 | `bearing_from_file` | 函数 | 读取严格 0.4 JSON5 轴承文档并一步构建可计算轴承。 | `ALB/api/bearing.py:290` |
 | `build_bearing` | 函数 | 从已验证的不可变配置构建一个可直接计算的轴承 facade。 | `ALB/api/bearing.py:258` |
 | `build_simulation` | 函数 | 从已验证的仿真配置构建一次性转子-轴承仿真对象。 | `ALB/api/simulation.py:1781` |
-| `load_bearing_config` | 函数 | 读取严格 UTF-8 0.4 bearing 文档，安全合并受限 include 并完成校验。 | `ALB/api/config.py:878` |
+| `load_bearing_config` | 函数 | 读取严格 UTF-8 0.4 bearing 文档，安全合并受限 include 并完成校验。 | `ALB/api/config.py:879` |
 | `load_simulation_config` | 函数 | 读取严格 0.4 simulation 文档，并解析转子、挂载轴承、时间网格、载荷和历史策略。 | `ALB/api/simulation.py:1528` |
 | `simulation_from_file` | 函数 | 读取严格 JSON5 仿真文档并一步构建一次性仿真对象。 | `ALB/api/simulation.py:1806` |
 
@@ -934,7 +934,7 @@ print(bundle.metadata["schema"], manifest)
 
 严格校验、深度冻结的 0.4 轴承配置，支持安全覆盖、扫描和序列化。
 
-源码：`ALB/api/config.py:624`。
+源码：`ALB/api/config.py:625`。
 
 输入：
 
@@ -967,7 +967,7 @@ print(bundle.metadata["schema"], manifest)
     ``docs/api/examples/`` for complete JSON5 documents.
     ```
 
-源码：`ALB/api/config.py:624`。
+源码：`ALB/api/config.py:625`。
 
 公开数据字段：
 
@@ -983,7 +983,7 @@ print(bundle.metadata["schema"], manifest)
 
 读取轴承族判别值。
 
-源码：`ALB/api/config.py:666`。
+源码：`ALB/api/config.py:667`。
 
 输出：`str`。返回 liquid_film、active_lubricated、gas_film、multi_pad 或 surrogate。
 
@@ -999,7 +999,7 @@ print(bundle.metadata["schema"], manifest)
 
 读取配置声明的单位制字符串。
 
-源码：`ALB/api/config.py:676`。
+源码：`ALB/api/config.py:677`。
 
 输出：`str`。返回 dimensional 或 nondimensional。
 
@@ -1015,7 +1015,7 @@ print(bundle.metadata["schema"], manifest)
 
 读取主动轴承控制模式；非主动或 fixed surrogate 返回 None。
 
-源码：`ALB/api/config.py:686`。
+源码：`ALB/api/config.py:687`。
 
 输出：`str | None`。返回 pid、fuzzy_pid、uncontrolled、external_spool 或 None。
 
@@ -1032,7 +1032,7 @@ print(bundle.metadata["schema"], manifest)
 
 创建调用方可修改的严格 0.4 bearing 文档副本。
 
-源码：`ALB/api/config.py:707`。
+源码：`ALB/api/config.py:708`。
 
 输入：
 
@@ -1053,7 +1053,7 @@ print(bundle.metadata["schema"], manifest)
 
 按点分路径替换字段并重新执行完整校验。
 
-源码：`ALB/api/config.py:721`。
+源码：`ALB/api/config.py:722`。
 
 输入：
 
@@ -1085,7 +1085,7 @@ print(bundle.metadata["schema"], manifest)
 
 对一个点分路径逐值生成已验证配置。
 
-源码：`ALB/api/config.py:757`。
+源码：`ALB/api/config.py:758`。
 
 输入：
 
@@ -2164,7 +2164,7 @@ print(bundle.metadata["schema"], manifest)
 
 读取严格 UTF-8 0.4 bearing 文档，安全合并受限 include 并完成校验。
 
-源码：`ALB/api/config.py:878`。
+源码：`ALB/api/config.py:879`。
 
 输入：
 
@@ -2198,7 +2198,7 @@ print(bundle.metadata["schema"], manifest)
     resources. Copyable documents are in ``docs/api/examples/``.
     ```
 
-源码：`ALB/api/config.py:878`。
+源码：`ALB/api/config.py:879`。
 
 ### `ALB.load_simulation_config(path: 'str | Path') -> 'SimulationConfig'`
 

@@ -1,0 +1,409 @@
+{
+  "schema": "alb.0.4.7.local-validation.v1",
+  "completed_at": "2026-10-21T01:16:41+08:00",
+  "candidate_base": "583fbe5cf575a3d1315cbbf3d939f3dd61d493ee",
+  "baseline": "51cce0bc37b168c1bbb63ebe7fde1485ddf5856d",
+  "branch": "codex/alb-0.4.7-validation",
+  "tested_local_changes_sha256": {
+    "ALB/api/config.py": "5e7585ea2fe8f86be3395311cd72f559626cd5a641b6437ec5813a428b70012c",
+    "tests/validation/test_release_0_4_gates.py": "24ffc563f4dcd492b963ef41d27ba30b68c311e70e24155c83bb15354392859c",
+    "docs/api/public_api_reference.md": "236a8da249afa97bd0d261acdd025880669b4ee25f676f6abb116a29456122ea"
+  },
+  "environment": {
+    "alb": "0.4.7",
+    "control": "0.10.2",
+    "numpy": "1.24.3",
+    "pandas": "2.1.1",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "python": "3.10.17",
+    "ross-rotordynamics": "1.4.2",
+    "scikit-fem": "12.0.1",
+    "scikit-fuzzy": "0.5.0",
+    "scipy": "1.10.1",
+    "slycot": "0.6.1",
+    "torch": "2.11.0+cu128",
+    "pytest": "9.0.3",
+    "mkdocs": "1.6.1",
+    "mypy": "2.3.0",
+    "numerical_library_threads": 1,
+    "model_validation_device": "cpu"
+  },
+  "pytest": {
+    "baseline": {
+      "summary": "1 failed, 769 passed, 13 skipped, 63 warnings, 10 subtests passed in 291.71s (0:04:51)",
+      "counts": {
+        "failed": 1,
+        "passed": 769,
+        "skipped": 13,
+        "warnings": 63,
+        "subtests_passed": 10
+      },
+      "junit_suites": [
+        {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "1",
+          "skipped": "13",
+          "tests": "793",
+          "time": "291.703",
+          "timestamp": "2026-10-21T00:46:25.478262+08:00",
+          "hostname": "DESKTOP-RESL60F"
+        }
+      ],
+      "log": "C:\\Users\\73401\\.codex\\worktrees\\alb-047-validation\\ALB_MAIN\\outputs\\alb_0_4_7_validation_20261021\\baseline_evidence\\full_local.log"
+    },
+    "candidate_before_local_fixes": {
+      "summary": "1 failed, 948 passed, 13 skipped, 63 warnings, 10 subtests passed in 563.07s (0:09:23)",
+      "counts": {
+        "failed": 1,
+        "passed": 948,
+        "skipped": 13,
+        "warnings": 63,
+        "subtests_passed": 10
+      },
+      "junit_suites": [
+        {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "1",
+          "skipped": "13",
+          "tests": "972",
+          "time": "563.044",
+          "timestamp": "2026-10-21T00:46:25.477262+08:00",
+          "hostname": "DESKTOP-RESL60F"
+        }
+      ],
+      "log": "C:\\Users\\73401\\.codex\\worktrees\\alb-047-validation\\ALB_MAIN\\outputs\\alb_0_4_7_validation_20261021\\full_local.log"
+    },
+    "final": {
+      "summary": "949 passed, 13 skipped, 63 warnings, 10 subtests passed in 500.79s (0:08:20)",
+      "counts": {
+        "passed": 949,
+        "skipped": 13,
+        "warnings": 63,
+        "subtests_passed": 10
+      },
+      "junit_suites": [
+        {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "13",
+          "tests": "972",
+          "time": "500.784",
+          "timestamp": "2026-10-21T01:06:35.837717+08:00",
+          "hostname": "DESKTOP-RESL60F"
+        }
+      ],
+      "log": "C:\\Users\\73401\\.codex\\worktrees\\alb-047-validation\\ALB_MAIN\\outputs\\alb_0_4_7_validation_20261021\\full_verified.log"
+    }
+  },
+  "mypy": {
+    "strict": {
+      "baseline_diagnostics": 1,
+      "final_diagnostics": 0,
+      "final_exit_code": 0,
+      "delta": {
+        "ALB/api/config.py|arg-type": -1
+      }
+    },
+    "covered": {
+      "baseline_diagnostics": 367,
+      "final_diagnostics": 366,
+      "final_exit_code": 1,
+      "delta": {
+        "ALB/api/config.py|arg-type": -1
+      }
+    },
+    "committed_legacy_gate_matches": false
+  },
+  "document_checks": [
+    {
+      "command": [
+        "E:/Anaconda2023/envs/ALB/python.exe",
+        "-X",
+        "utf8",
+        "tools/docs/generate_public_api_reference.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "wall_s": 1.36069200001657
+    },
+    {
+      "command": [
+        "E:/Anaconda2023/envs/ALB/python.exe",
+        "-X",
+        "utf8",
+        "tools/docs/generate_bearing_config_reference.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "wall_s": 0.9327128999866545
+    },
+    {
+      "command": [
+        "E:/Anaconda2023/envs/ALB/python.exe",
+        "-X",
+        "utf8",
+        "tools/docs/generate_simulation_config_reference.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "wall_s": 0.8999070999561809
+    },
+    {
+      "command": [
+        "E:/Anaconda2023/envs/ALB/python.exe",
+        "-X",
+        "utf8",
+        "tools/docs/generate_namespace_reference.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "wall_s": 0.13901659997645766
+    },
+    {
+      "command": [
+        "E:/Anaconda2023/envs/ALB/python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "mkdocs",
+        "build",
+        "--strict",
+        "--site-dir",
+        "outputs\\alb_0_4_7_validation_20261021\\site"
+      ],
+      "exit_code": 0,
+      "wall_s": 1.4867488000309095
+    }
+  ],
+  "local_references": {
+    "default046": {
+      "source_commit": "df7336f",
+      "generator_head": "51cce0bc37b168c1bbb63ebe7fde1485ddf5856d",
+      "json_sha256": "1c2ba8bfd6601d6af9d199d4d560b27ad3762031ee98a2e3c8d788eaebee38cc",
+      "npz_sha256": "b7b758e63e273d3d7cd1a76005f79a2c5619dc5b000bf6a1f5b202c32348d09b"
+    },
+    "ros2046": {
+      "source_commit": "51cce0bc37b168c1bbb63ebe7fde1485ddf5856d",
+      "generator_head": null,
+      "json_sha256": "3b9b87bf2a13702a78bbc1d3e91c8418166b9d52cd61e57d2c022bcdc2215e84",
+      "npz_sha256": "014d1be4aa70f3dd3a7d6a1bd258e857c6c748c424a96a2be8d81a38f2b6049a"
+    },
+    "staggered_pre047": {
+      "source_commit": "9432c06",
+      "generator_head": "51cce0bc37b168c1bbb63ebe7fde1485ddf5856d",
+      "json_sha256": "3c463dca76dd82a5eeca0a1d3cb81c3082bccccc13c85896d6be9b9d0636863b",
+      "npz_sha256": "42d73b0e5bf387b0af36cbdd8755658682dd94aaa2cb55f4a537556c7c474ecf"
+    },
+    "pc047": {
+      "source_commit": "583fbe5cf575a3d1315cbbf3d939f3dd61d493ee",
+      "generator_head": null,
+      "json_sha256": "69f352f2bccd4dead8c6776af90365815e43b8ad3a41a1a5f8fd8cd48b653a07",
+      "npz_sha256": "876a3495c1ede5c64649469ac25107618ea8763c8afd953918d502d30c51e407"
+    }
+  },
+  "tracked_references_unchanged": true,
+  "external_consumer_audit": {
+    "negative_checks": {
+      "changed_hash": true,
+      "unlisted_replays": true
+    },
+    "paper_manifest": {
+      "path": "F:/BaiduSyncdisk/博士论文/PAPER_WORK/docs/migrations/alb_0_4_active_source_manifest.json",
+      "before_sha256": "ad1fb3cdee946d17cb2874b2b069312596d53cc4bed498ccd929881ef75209b6",
+      "after_sha256": "afc961dfe73026e40b7dc0add10e27d998759b309116ee8156a9fcfa6cc00cea",
+      "verified_path_repairs": 5
+    }
+  },
+  "local_study": {
+    "path": "C:\\Users\\73401\\.codex\\worktrees\\alb-047-validation\\ALB_MAIN\\outputs\\alb_0_4_7_validation_20261021\\local_study.json",
+    "sha256": "8666bea7ed823725ac40ed0d0de99a63f902f75aa68417088589f1aea2b78b4b",
+    "sections": [
+      "active",
+      "checkpoint_cost",
+      "film",
+      "hardening",
+      "linear",
+      "memory",
+      "stiff",
+      "thermal"
+    ],
+    "linear_iterate_error_ratios": [
+      4.000732973865197,
+      4.000112030008273
+    ],
+    "hardening_iterate_self_convergence_ratio": 3.9888686731206495,
+    "memory_iterate_error_ratios": [
+      4.0523470454937724,
+      4.201238225266492
+    ]
+  },
+  "real_models": {
+    "evidence": "F:\\BaiduSyncdisk\\博士论文\\PAPER_WORK\\task\\第4章_轴承转子系统动力学\\4.3.2_转子-AHB耦合数值计算\\ALB0.4.7_预测校正真实模型核对\\verification_summary.json",
+    "sha256": "9735f29ee3d317383ae9f2cb467844a4d59ae2cb02e531e8c0e696a7ef047f54",
+    "m42": [
+      {
+        "steps_per_rev": 400,
+        "steps": 24000,
+        "wall_s": 352.97304650000297,
+        "amplitude_um": {
+          "12": 17.19356121663398,
+          "34": 21.13976120815038
+        },
+        "amplitude_error_vs_inherited_estimate_pct": [
+          0.005005779562505808,
+          0.010517763855566464
+        ],
+        "max_sample_difference_um": 0.007011062119318012,
+        "rms_sample_difference_um": 0.0030521697893111524,
+        "nonconverged_steps": 0,
+        "mean_trial_iterations": 2.616375,
+        "max_trial_iterations": 4
+      },
+      {
+        "steps_per_rev": 800,
+        "steps": 48000,
+        "wall_s": 554.7001064999495,
+        "amplitude_um": {
+          "12": 17.193611348580234,
+          "34": 21.139815635892475
+        },
+        "amplitude_error_vs_inherited_estimate_pct": [
+          0.005297368111922829,
+          0.010775257145767547
+        ],
+        "max_sample_difference_um": 0.006856896574106486,
+        "rms_sample_difference_um": 0.003109338870586781,
+        "nonconverged_steps": 0,
+        "mean_trial_iterations": 1.8068333333333333,
+        "max_trial_iterations": 4
+      },
+      {
+        "steps_per_rev": 1600,
+        "steps": 96000,
+        "wall_s": 796.4099920999724,
+        "amplitude_um": {
+          "12": 17.19360005531521,
+          "34": 21.139805801821385
+        },
+        "amplitude_error_vs_inherited_estimate_pct": [
+          0.0052316817180653175,
+          0.010728732942788533
+        ],
+        "max_sample_difference_um": 0.006786174453971228,
+        "rms_sample_difference_um": 0.003121935491453949,
+        "nonconverged_steps": 0,
+        "mean_trial_iterations": 1.0399479166666667,
+        "max_trial_iterations": 4
+      }
+    ],
+    "stateful": {
+      "hb34": {
+        "state_rollback_bitwise": true,
+        "contract_steps": 20,
+        "trials_per_step": 3,
+        "coupled_steps": 40,
+        "time_step": 5e-05,
+        "finite": true,
+        "nonconverged_steps": 1,
+        "all_interface_steps_converged": false,
+        "mean_trial_iterations": 3.375,
+        "max_trial_iterations": 20,
+        "max_final_residual_N": 0.1981580991704277,
+        "learned_history_length": null,
+        "wall_s": 45.230174600030296,
+        "timing_scope": "contract_and_coupling",
+        "evidence": "F:\\BaiduSyncdisk\\博士论文\\PAPER_WORK\\task\\第4章_轴承转子系统动力学\\4.3.2_转子-AHB耦合数值计算\\ALB0.4.7_预测校正真实模型核对\\hb34\\result.json"
+      },
+      "hb34_d2_iqn_ils": {
+        "state_rollback_bitwise": true,
+        "contract_steps": 20,
+        "trials_per_step": 3,
+        "coupled_steps": 80,
+        "time_step": 2.5e-05,
+        "finite": true,
+        "nonconverged_steps": 1,
+        "all_interface_steps_converged": false,
+        "mean_trial_iterations": 3.2875,
+        "max_trial_iterations": 20,
+        "max_final_residual_N": 0.22567488554593673,
+        "learned_history_length": null,
+        "wall_s": 54.162542399950325,
+        "timing_scope": "contract_and_coupling",
+        "evidence": "F:\\BaiduSyncdisk\\博士论文\\PAPER_WORK\\task\\第4章_轴承转子系统动力学\\4.3.2_转子-AHB耦合数值计算\\ALB0.4.7_预测校正真实模型核对\\hb34_d2_iqn_ils\\result.json"
+      },
+      "thermal": {
+        "state_rollback_bitwise": true,
+        "contract_steps": 20,
+        "trials_per_step": 3,
+        "coupled_steps": 40,
+        "time_step": 5e-05,
+        "finite": true,
+        "nonconverged_steps": 0,
+        "all_interface_steps_converged": true,
+        "mean_trial_iterations": 2.15,
+        "max_trial_iterations": 5,
+        "max_final_residual_N": 0.01003260251958693,
+        "learned_history_length": null,
+        "wall_s": 784.6010909999604,
+        "timing_scope": "coupling_only",
+        "evidence": "F:\\BaiduSyncdisk\\博士论文\\PAPER_WORK\\task\\第4章_轴承转子系统动力学\\4.3.2_转子-AHB耦合数值计算\\ALB0.4.7_预测校正真实模型核对\\thermal\\result.json"
+      },
+      "memory": {
+        "state_rollback_bitwise": true,
+        "contract_steps": 20,
+        "trials_per_step": 3,
+        "coupled_steps": 40,
+        "time_step": 5e-05,
+        "finite": true,
+        "nonconverged_steps": 0,
+        "all_interface_steps_converged": true,
+        "mean_trial_iterations": 2.125,
+        "max_trial_iterations": 4,
+        "max_final_residual_N": 0.0086590795767858,
+        "learned_history_length": 41,
+        "wall_s": 3.1269194000051357,
+        "timing_scope": "contract_and_coupling",
+        "evidence": "F:\\BaiduSyncdisk\\博士论文\\PAPER_WORK\\task\\第4章_轴承转子系统动力学\\4.3.2_转子-AHB耦合数值计算\\ALB0.4.7_预测校正真实模型核对\\memory\\result.json"
+      },
+      "lstm": {
+        "state_rollback_bitwise": true,
+        "contract_steps": 20,
+        "trials_per_step": 3,
+        "coupled_steps": 40,
+        "time_step": 5e-05,
+        "finite": true,
+        "nonconverged_steps": 0,
+        "all_interface_steps_converged": true,
+        "mean_trial_iterations": 2.1,
+        "max_trial_iterations": 4,
+        "max_final_residual_N": 0.006569513626317747,
+        "learned_history_length": 41,
+        "wall_s": 3.261375700007193,
+        "timing_scope": "contract_and_coupling",
+        "evidence": "F:\\BaiduSyncdisk\\博士论文\\PAPER_WORK\\task\\第4章_轴承转子系统动力学\\4.3.2_转子-AHB耦合数值计算\\ALB0.4.7_预测校正真实模型核对\\lstm\\result.json"
+      }
+    },
+    "all_state_contracts_pass": true,
+    "all_coupled_cases_finite": true,
+    "all_interface_cases_converged": false
+  },
+  "preserved_original_worktree": {
+    "head": "df7336f92ce125b051fde90d858406944bcdf452",
+    "expected_head": "df7336f92ce125b051fde90d858406944bcdf452",
+    "verified_files": 20,
+    "changed_files": [],
+    "branch": "codex/alb-0.4.5",
+    "checked_at": "2026-10-21T01:15:48+08:00"
+  },
+  "limitations": [
+    "13 external VALIDATION tests retain their existing ALB 0.1 namespace skip.",
+    "366 pre-existing covered mypy diagnostics remain; the historical release baseline was not overwritten.",
+    "hb34 has one nonconverged step in each of two tested settings.",
+    "Learned stateful models use local validation adapters and preserved uncommitted source modules.",
+    "No tag, remote publication, or merge into the original dirty checkout."
+  ],
+  "raw_evidence_directory": "C:\\Users\\73401\\.codex\\worktrees\\alb-047-validation\\ALB_MAIN\\outputs\\alb_0_4_7_validation_20261021"
+}

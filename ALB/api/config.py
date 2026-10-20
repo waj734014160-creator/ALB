@@ -7,7 +7,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
@@ -471,6 +471,7 @@ def _validate_spec(spec: Mapping[str, Any]) -> None:
             "spec.family must be active_lubricated, liquid_film, gas_film, "
             "multi_pad, or surrogate"
         )
+    family = cast(str, family)
     unit_system = spec.get("unit_system")
     if unit_system not in _UNIT_SYSTEMS:
         raise ConfigurationError(

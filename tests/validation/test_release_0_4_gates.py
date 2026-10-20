@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 
@@ -14,6 +15,16 @@ import ALB
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "ALB"
+
+# These two historical replay tools assert that ALB is imported from an
+# archived payload, not the current installation. Pin the reviewed bytes so
+# edits cannot silently inherit an exception to the active-consumer audit.
+FROZEN_REPLAYS = {
+    "run/thermal_memory/S0014_legacy_thermal_inertia_replay_20260926/replay.py":
+        "b2acbd5ff111dc410d3ef30c397abbd56efa0ba51c1d8542bb348f2e148d0845",
+    "run/thermal_memory/S0015_legacy_thermal_timestep_mesh29x19_20260926/compute.py":
+        "874dbd7cd165bb31e1761a6cc0cfdb8c0e300c3bf4633c26f8a5d40a430af544",
+}
 
 
 @pytest.mark.parametrize(
@@ -122,6 +133,13 @@ def test_declared_external_consumers_have_zero_removed_api_hits() -> None:
     )
     hits = []
     for path in sources:
+        if path.is_relative_to(surrogate):
+            expected_hash = FROZEN_REPLAYS.get(path.relative_to(surrogate).as_posix())
+            if expected_hash is not None:
+                assert hashlib.sha256(path.read_bytes()).hexdigest() == expected_hash, (
+                    f"Historical replay changed and needs a fresh audit: {path}"
+                )
+                continue
         text = path.read_text(encoding="utf-8")
         for token in forbidden:
             if token in text:
