@@ -1,0 +1,301 @@
+{
+  "schema": "alb.0.4.7.workspace-merge-verification.v1",
+  "completed_at": "2026-10-21T02:19:05+08:00",
+  "status": "merged_and_verified_with_one_preexisting_worktree_failure",
+  "workspace": "G:\\ALB_PROJECTS\\ALB_MAIN",
+  "branch": "codex/alb-0.4.5",
+  "previous_head": "df7336f92ce125b051fde90d858406944bcdf452",
+  "merged_candidate": "569dc34af7430777341bd30c6842ba3ee29b81dd",
+  "merge_method": "fast-forward; restore original unstaged modifications; retain recovery stash",
+  "preservation": {
+    "all_original_files_present": true,
+    "original_untracked_files_still_untracked": 18,
+    "byte_identical_files": [
+      ".claude/launch.json",
+      ".claude/settings.json",
+      "ALB/surrogate/__init__.py",
+      "ALB/surrogate/thermal_memory.py",
+      "ALB/surrogate/thermal_residual_lstm.py",
+      "ALB/surrogate/training/thermal_memory_sampling.py",
+      "ALB/surrogate/training/thermal_memory_training.py",
+      "ALB/surrogate/training/thermal_memory_workflow.py",
+      "docs/api/namespaces/surrogate.md",
+      "refs/thermal_memory_budget_reference_v1.json",
+      "refs/thermal_memory_io_reference_v1.json",
+      "tests/unit/surrogate/test_thermal_memory.py",
+      "tests/unit/surrogate/test_thermal_memory_budget.py",
+      "tests/unit/surrogate/test_thermal_memory_io.py",
+      "tests/unit/surrogate/test_thermal_memory_paired.py",
+      "tests/unit/surrogate/test_thermal_memory_sampling.py",
+      "tests/unit/surrogate/test_thermal_memory_training.py",
+      "tests/unit/surrogate/test_thermal_memory_workflow.py",
+      "tests/unit/surrogate/test_thermal_residual_lstm.py",
+      "tests/unit/surrogate/test_thermal_residual_lstm_validation.py"
+    ],
+    "merged_files": [
+      "docs/api/namespace_reference_docs.json",
+      "tests/unit/docs/test_namespace_reference.py"
+    ],
+    "namespace_preservation": {
+      "exports": 15,
+      "preserved_local_json_changes": [
+        "examples.thermal-memory",
+        "examples.load-thermal-memory",
+        "examples.load-package.code",
+        "examples.load-package.description",
+        "examples.save-thermal-memory",
+        "namespaces.ALB.surrogate.symbols.ThermalMemoryMLP",
+        "namespaces.ALB.surrogate.symbols.save_thermal_memory_package",
+        "namespaces.ALB.surrogate.symbols.load_thermal_memory_package"
+      ]
+    },
+    "test_count_only_change": "13 -> 15",
+    "original_staged": [],
+    "index_empty": true,
+    "unresolved_conflicts": 0
+  },
+  "backup_directory": "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_merge_20261021_020457",
+  "recovery_stash": "42de27f347276bc02a4d827845c2908ff6ccc728",
+  "pytest": {
+    "exit_code": 1,
+    "summary": "1 failed, 1068 passed, 13 skipped, 64 warnings, 10 subtests passed in 534.96s (0:08:54)",
+    "counts": {
+      "passed": 1068,
+      "failed": 1,
+      "skipped": 13,
+      "warnings": 64,
+      "subtests_passed": 10
+    },
+    "junit_suites": [
+      {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "1",
+        "skipped": "13",
+        "tests": "1092",
+        "time": "534.944",
+        "timestamp": "2026-10-21T02:08:39.846026+08:00",
+        "hostname": "DESKTOP-RESL60F"
+      }
+    ],
+    "failures": [
+      {
+        "classname": "tests.validation.test_import_boundaries",
+        "name": "test_production_imports_obey_namespace_layers",
+        "message": "AssertionError: assert ['ALB.surroga...entification'] == []\n  \n  Left contains one more item: 'ALB.surrogate.training.thermal_memory_training -> ALB.dynamics.identification'\n  Use -v to get more diff"
+      }
+    ],
+    "skip_scope": "Existing external VALIDATION tests use the incompatible historical ALB 0.1 import layout.",
+    "log": "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_merge_20261021_020457\\full_merged.log",
+    "junit": "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_merge_20261021_020457\\full_merged.xml"
+  },
+  "preexisting_failure_audit": {
+    "baseline_head": "df7336f92ce125b051fde90d858406944bcdf452",
+    "original_gate_rerun_failed": true,
+    "violations": [
+      "ALB.surrogate.training.thermal_memory_training -> ALB.dynamics.identification"
+    ],
+    "source": "ALB/surrogate/training/thermal_memory_training.py",
+    "premerge_source_sha256": "dbcdac6811c4c87a902491c9da05d841e4727c21c2eddfdcff5f5253a8975b9d",
+    "current_source_sha256": "dbcdac6811c4c87a902491c9da05d841e4727c21c2eddfdcff5f5253a8975b9d",
+    "gate_file_identical_to_premerge": true,
+    "conclusion": "The same sole namespace layering failure exists in the preserved pre-merge working tree."
+  },
+  "mypy_strict": {
+    "command": [
+      "E:\\Anaconda2023\\envs\\ALB\\python.exe",
+      "-E",
+      "-s",
+      "-c",
+      "import runpy,sys;sys.path.insert(0, 'G:\\\\ALB_PROJECTS\\\\ALB_MAIN\\\\outputs\\\\.devtools');sys.argv=['mypy', *sys.argv[1:]];runpy.run_module('mypy', run_name='__main__')",
+      "ALB/contracts",
+      "ALB/core",
+      "ALB/api",
+      "ALB/control/blocks.py",
+      "ALB/dynamics/rotor_layout.py",
+      "ALB/dynamics/rotor_results.py",
+      "ALB/dynamics/coupling_runtime.py",
+      "ALB/dynamics/bindings.py",
+      "ALB/infrastructure/recording.py",
+      "ALB/systems/alb/scales.py",
+      "ALB/systems/alb/_harmonic_runtime.py",
+      "ALB/systems/alb/harmonic_coefficients.py",
+      "ALB/systems/alb/harmonic_results.py",
+      "ALB/surrogate/package.py",
+      "ALB/surrogate/scaler_io.py",
+      "ALB/surrogate/runtime.py",
+      "ALB/physics/gas/runtime.py",
+      "tools/validation/release_phases.py",
+      "tools/validation/release_source_identity.py",
+      "tools/validation/run_resource_acceptance_0_4.py",
+      "tools/validation/run_release_acceptance_0_4.py",
+      "tools/validation/run_release_acceptance_0_4_1.py",
+      "tools/validation/run_release_acceptance_0_4_2.py",
+      "--config-file",
+      "G:\\ALB_PROJECTS\\ALB_MAIN\\pyproject.toml",
+      "--no-incremental",
+      "--cache-dir",
+      "outputs\\alb_0_4_7_merge_20261021_020457\\mypy_cache",
+      "--no-error-summary",
+      "--no-color-output"
+    ],
+    "exit_code": 0,
+    "wall_s": 15.416857500036713,
+    "diagnostics": {}
+  },
+  "covered_mypy": "Not rerun for the merged worktree containing the original untracked experimental modules.",
+  "document_checks": [
+    {
+      "command": [
+        "E:/Anaconda2023/envs/ALB/python.exe",
+        "-X",
+        "utf8",
+        "tools/docs/generate_public_api_reference.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "wall_s": 1.397380400041584
+    },
+    {
+      "command": [
+        "E:/Anaconda2023/envs/ALB/python.exe",
+        "-X",
+        "utf8",
+        "tools/docs/generate_bearing_config_reference.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "wall_s": 0.9121242999681272
+    },
+    {
+      "command": [
+        "E:/Anaconda2023/envs/ALB/python.exe",
+        "-X",
+        "utf8",
+        "tools/docs/generate_simulation_config_reference.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "wall_s": 0.9089318999904208
+    },
+    {
+      "command": [
+        "E:/Anaconda2023/envs/ALB/python.exe",
+        "-X",
+        "utf8",
+        "tools/docs/generate_namespace_reference.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "wall_s": 0.17224320000968874
+    },
+    {
+      "command": [
+        "E:/Anaconda2023/envs/ALB/python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "mkdocs",
+        "build",
+        "--strict",
+        "--site-dir",
+        "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_merge_20261021_020457\\site"
+      ],
+      "exit_code": 0,
+      "wall_s": 1.5544867999851704
+    }
+  ],
+  "real_models": {
+    "m42": {
+      "alb_file": "G:\\ALB_PROJECTS\\ALB_MAIN\\ALB\\__init__.py",
+      "alb_version": "0.4.7",
+      "source_head": "569dc34af7430777341bd30c6842ba3ee29b81dd",
+      "steps": 400,
+      "time_step": 5e-05,
+      "comparison": {
+        "time": {
+          "shape": [
+            101
+          ],
+          "array_equal": true,
+          "max_abs_difference": 0.0
+        },
+        "displacement": {
+          "shape": [
+            101,
+            2,
+            2
+          ],
+          "array_equal": true,
+          "max_abs_difference": 0.0
+        },
+        "velocity": {
+          "shape": [
+            101,
+            2,
+            2
+          ],
+          "array_equal": true,
+          "max_abs_difference": 0.0
+        },
+        "force": {
+          "shape": [
+            101,
+            2,
+            2
+          ],
+          "array_equal": true,
+          "max_abs_difference": 0.0
+        }
+      },
+      "reference": "F:\\BaiduSyncdisk\\博士论文\\PAPER_WORK\\task\\第4章_轴承转子系统动力学\\4.3.2_转子-AHB耦合数值计算\\ALB0.4.7_预测校正真实模型核对\\M42\\predictor_corrector_N400_R60_tol1e-05_atol0.01\\trajectory.npz",
+      "reference_sha256": "59b7baf4d9099f9b129fd2763c7d8dec0424fcc22210c53e7a0008cff7864105",
+      "nonconverged_steps": 0
+    },
+    "memory": {
+      "alb_file": "G:\\ALB_PROJECTS\\ALB_MAIN\\ALB\\__init__.py",
+      "model_package": "G:\\ALB_PROJECTS\\SURROGATE_TRAIN\\models\\M0038_trajectory_memory_mlp_20260927\\model_package",
+      "contract_steps": 20,
+      "trials_per_step": 3,
+      "outputs_and_state_bitwise_identical": true,
+      "coupled_steps": 40,
+      "nonconverged_steps": 0,
+      "learned_history_length": 41
+    },
+    "lstm": {
+      "alb_file": "G:\\ALB_PROJECTS\\ALB_MAIN\\ALB\\__init__.py",
+      "model_package": "G:\\ALB_PROJECTS\\SURROGATE_TRAIN\\models\\M0043_no_supply_tlstm_20261006\\model_package",
+      "contract_steps": 20,
+      "trials_per_step": 3,
+      "outputs_and_state_bitwise_identical": true,
+      "coupled_steps": 40,
+      "nonconverged_steps": 0,
+      "learned_history_length": 41
+    },
+    "same_as_premerge": {
+      "memory": {
+        "provenance": true,
+        "contract": true,
+        "coupled": true
+      },
+      "lstm": {
+        "provenance": true,
+        "contract": true,
+        "coupled": true
+      }
+    }
+  },
+  "real_model_output": "F:\\BaiduSyncdisk\\博士论文\\PAPER_WORK\\task\\第4章_轴承转子系统动力学\\4.3.2_转子-AHB耦合数值计算\\ALB0.4.7_预测校正真实模型核对\\合并后核对_20261021",
+  "original_validation_record": "docs/migrations/0.4.7_local_validation.json",
+  "limitations": [
+    "The preexisting namespace layering failure remains unchanged; the merged full suite is not all green.",
+    "The earlier hb34 nonconverged steps remain documented in the original real-model validation."
+  ],
+  "evidence_sha256": {
+    "full_merged.log": "76cc3e6ab3e18b72ab7c54cc39a9664174cd4b1e5eac82615fdc9d094d9fd8ed",
+    "full_merged.xml": "a5ba1051677b4101d1ca0f73d8e5601c03dc240ecfe41a58633148ec88a82957",
+    "preservation_manifest.json": "05d9c2e45264e0acca8d30ba7042be99450723fd00f7676a6157e5987124cc8a",
+    "preservation_verification.json": "9a634b8a7fe4c89c74d8ba98154a7e141a72cad5dd00397b7304608fad4c2280",
+    "premerge_import_audit.json": "33141082b5950090a9c8aa06a8c58d8f6aecf4c7c7da9e6b51481b10ea49a3ef"
+  }
+}
