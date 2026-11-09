@@ -8,12 +8,15 @@ from .analysis import (
 )
 from .bearing import Bearing, bearing_from_file, build_bearing
 from .config import BearingConfig, SCHEMA_VERSION, load_bearing_config
+from .schema import get_configuration_schema, read_configuration_document
+from .capture import OutputCapturePolicy
 from .errors import (
     ALBError,
     BuildError,
     CalculationError,
     ConfigurationError,
     CouplingIterationWarning,
+    OperationCancelled,
     SimulationError,
     TimeStepAdjustedWarning,
 )
@@ -41,6 +44,8 @@ __all__ = [
     "CalculationError",
     "ConfigurationError",
     "CouplingIterationWarning",
+    "OperationCancelled",
+    "OutputCapturePolicy",
     "EllipseTrajectory",
     "EquilibriumOptions",
     "EquilibriumSolver",
@@ -56,5 +61,7 @@ __all__ = [
     "build_simulation",
     "load_bearing_config",
     "load_simulation_config",
+    "get_configuration_schema",
+    "read_configuration_document",
     "simulation_from_file",
 ]

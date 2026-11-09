@@ -1,0 +1,176 @@
+{
+  "generated_at": "2026-09-23T22:44:29.165963+08:00",
+  "source_module_sha256": "142a975c5fa99cfbfef92cc247c0cb35fa1308cd047df1ad9d1eea272afc1e9c",
+  "original_resolved_config": {
+    "run_id": "S0012_m35_thermal_memory_32w_20260923",
+    "seed": 20260923,
+    "workers": 32,
+    "physical_source": {
+      "freq": 50,
+      "n": 8,
+      "pt": 500,
+      "dt": 4e-05,
+      "e": 0.0,
+      "angle": 0,
+      "lx": 80,
+      "lz": 2,
+      "nx": 59,
+      "nz": 39,
+      "miu": 0.0195,
+      "c": 0.00012,
+      "r": 0.04,
+      "l": 0.06,
+      "ps": 7000000.0,
+      "rho": 872,
+      "reynold": true,
+      "coe": false,
+      "p_set": 0,
+      "error_set": 1e-06,
+      "max_iter": 60,
+      "damp": 0.8,
+      "vib": false,
+      "dxt": null,
+      "dyt": null,
+      "vf": 1,
+      "iter_method": "newton",
+      "gdamp": 1.2,
+      "ngauss": 50,
+      "err": 0.0001,
+      "path": "null",
+      "save_p": false,
+      "save_h": false,
+      "xrange": [
+        0.49,
+        0.51
+      ],
+      "zrange": [
+        0.2,
+        0.8
+      ],
+      "h_tank": 2,
+      "gxy": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "gxyt": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "servo": "moog",
+      "delay": 0.0,
+      "tw": 1.5059e-08,
+      "zeta": 0.0039795,
+      "tp3": 0.0017924,
+      "kp": 0.5,
+      "ki": 0.0,
+      "kd": 0.5,
+      "rotor_path": "elements.xls",
+      "bias": 45,
+      "sensor_angles": [
+        45,
+        135
+      ],
+      "thermal_enabled": true,
+      "thermal": {
+        "t_in": 20.0,
+        "t_ref": null,
+        "miu0": null,
+        "beta": 0.03,
+        "k_lub": 0.13,
+        "cp_lub": 2000.0,
+        "flow_rate_factor": 1.0,
+        "max_delta_t": 80.0,
+        "heat_partition": 0.9,
+        "relax": 0.5,
+        "tol": 1e-06,
+        "max_iter": 60,
+        "miu_min": 0.0001,
+        "miu_max": 1.0,
+        "coupling": "full",
+        "t_supply": null,
+        "axial_side_bc": "inflow_fixed",
+        "axial_side_t": null,
+        "supg": true,
+        "pressure_backend": "skfem",
+        "transient_enabled": false,
+        "dt": null
+      },
+      "alpha": 0.01,
+      "beta": 0.02,
+      "error_range": [
+        -1,
+        1,
+        0.01
+      ],
+      "delta_error_range": [
+        -1,
+        1,
+        0.01
+      ],
+      "kp_range": [
+        0,
+        1,
+        0.01
+      ],
+      "ki_range": [
+        0,
+        0,
+        0.01
+      ],
+      "kd_range": [
+        0,
+        1,
+        0.01
+      ],
+      "rule_path": "G:\\仿真计算\\20241129-ASME计算\\20241210-转子计算\\Config\\fuzzy_rules.csv",
+      "a": 1e-05,
+      "b": 1e-05,
+      "a0": 2e-05,
+      "b0": -2e-05,
+      "repeat": 30,
+      "scaler_X": "G:\\仿真计算\\20250622-代理训练\\model2\\scaler_X.pkl",
+      "scaler_y": "G:\\仿真计算\\20250622-代理训练\\model2\\scaler_y.pkl",
+      "model": "G:\\仿真计算\\20250622-代理训练\\model2\\best_model2.pth",
+      "agent": "ALBNNAgent",
+      "node_link": 12
+    },
+    "source_sha256": "aaa34fa6c7a548fd7b0f8dd1c70e89fcd7e574d220aca88e4f855e4211fcd579",
+    "budgets_hours": {
+      "pilot": 3,
+      "audit": 4,
+      "production": 28,
+      "finalize": 1
+    },
+    "total_hours": 36,
+    "production": {
+      "max_trajectories": 384,
+      "min_trajectories": 192,
+      "points_per_cycle": 64,
+      "cycles": 4
+    },
+    "pilot": {
+      "trajectories": 32
+    },
+    "audit": {
+      "timestep_cases": 8,
+      "paired_history_cases": 12,
+      "kc_cycles": 4
+    },
+    "force_resolution_tolerance": 0.005
+  },
+  "original_config_sha256": "408f1a252699d2aac659608e14c53cd3d38b4b264205889efee7594da63dcdea",
+  "pilot_design_sha256": "9285315a94b94c22c05b9cb3959589cf886318ea5dfed5ea937fe34b853521d5",
+  "audit_design_sha256": "76e0ea4b0c3ad8ed866e15218f85e484601cd159b68d84f796c61afc961dadd8"
+}

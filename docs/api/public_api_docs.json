@@ -70,6 +70,21 @@
       "title": "读取不可变结果并持久化",
       "description": "结果数组只读；write() 把值和诊断元数据写入一个新目录。",
       "code": "import ALB\n\nbearing = ALB.bearing_from_file(\"configs/paper_alb.json5\")\nresult = bearing.calculate(displacement=(0.0, 0.0), time=0.0)\nprint(result.force, result.fx, result.fy, result.friction)\nif result.pressure is not None:\n    print(result.pressure.shape, result.diagnostics[\"pressure_unit\"])\nif result.film_thickness is not None:\n    print(result.film_thickness.shape)\nbundle = result.as_bundle()\nmanifest = result.write(\"outputs/bearing_result\")\nprint(bundle.metadata[\"schema\"], manifest)"
+    },
+    "output_capture": {
+      "title": "保留真实网格场和已提交遥测",
+      "description": "采集默认关闭；显式选择后，场携带原生节点坐标、单元连接和单位，控制指令、阀芯和已发布的有效温度按独立间隔记录。读取快照不追加求解。仿真的默认策略仅保留最终场，同时逐步保留遥测；每个单点计算都会返回所选场。",
+      "code": "import ALB\n\npolicy = ALB.OutputCapturePolicy(\n    fields=(\"pressure\", \"film_thickness\", \"temperature\", \"control_command\", \"spool\", \"thermal_t_eff\"),\n    field_downsample=None,\n    telemetry_downsample=1,\n)\nconfig = ALB.load_bearing_config(\"configs/paper_alb.json5\")\nbearing = ALB.build_bearing(config, output_capture=policy)\nresult = bearing.calculate(displacement=(0.0, 0.0), time=0.0)\ncaptured = result.details.values[\"captured\"]\nfor pad_name, pad in captured[\"pads\"].items():\n    for name, field in pad[\"fields\"].items():\n        print(pad_name, name, field[\"coordinates\"].shape, field[\"unit\"])\nfor pad_name, channels in captured[\"telemetry\"].items():\n    print(pad_name, channels[\"units\"])\nprint(captured[\"unavailable\"])\nresult.write(\"outputs/captured_bearing\")"
+    },
+    "operation_cancellation": {
+      "title": "在安全边界取消并保存已完成结果",
+      "description": "停止回调只在完整物理步或分析评估边界检查。OperationCancelled 与数值失败分开处理；仿真部分结果只含已提交状态，分析部分结果保留已完成的样本或评估。内层求解不会被截断。",
+      "code": "from threading import Event\n\nimport ALB\n\nstop_requested = Event()\nconfig = ALB.load_simulation_config(\"configs/rotor_system.json5\")\nsimulation = ALB.build_simulation(config)\ntry:\n    result = simulation.run(cancellation_requested=stop_requested.is_set)\nexcept ALB.OperationCancelled as exc:\n    partial = exc.partial_result\n    if partial is not None:\n        partial.write(\"outputs/cancelled_run\")\nelse:\n    result.write(\"outputs/completed_run\")"
+    },
+    "configuration_editor": {
+      "title": "读取编辑器字段说明和展开配置",
+      "description": "字段说明来自包内同一份配置定义；展开 JSON5 不构造转子或数值模型，也不调整请求步长。导出原生配置时移除编辑器专用的 source 和 resource_root。完整语义校验仍由配置构造器负责。",
+      "code": "import ALB\n\nschema = ALB.get_configuration_schema(\"bearing\")\nprint(schema[\"groups\"].keys())\ndocument = ALB.read_configuration_document(\"configs/paper_alb.json5\")\nresource_root = document[\"resource_root\"]\nnative_document = {key: value for key, value in document.items()\n                   if key not in {\"source\", \"resource_root\"}}\nprint(native_document[\"kind\"], resource_root)"
     }
   },
   "symbols": {
@@ -120,12 +135,14 @@
       "summary": "单个已构建轴承的用户 facade，负责顺序计算、最新结果读取、诊断和独立分析入口。",
       "returns": "构造一个可直接计算的 Bearing；通常应通过 build_bearing() 获得。",
       "parameters": {
-        "config": "经过完整验证的不可变 BearingConfig。"
+        "config": "经过完整验证的不可变 BearingConfig。",
+        "output_capture": "可选 OutputCapturePolicy；None 默认关闭。单点计算结果通过 details.values['captured'] 暴露所选真实场与遥测；reset 和独立分析沿用同一策略。"
       },
       "examples": [
         "bearing_from_file",
         "bearing_programmatic",
-        "result_persistence"
+        "result_persistence",
+        "output_capture"
       ],
       "members": {
         "config": {
@@ -161,7 +178,7 @@
         },
         "calculate": {
           "summary": "计算一个严格顺序时间点上的二维轴承力。",
-          "returns": "返回不可变 BearingResult，force 的形状为 (2,)。",
+          "returns": "返回不可变 BearingResult，force 的形状为 (2,)。 启用 output_capture 时，details.values['captured'] 另含只读场和遥测快照。",
           "parameters": {
             "displacement": "二维轴心位移 (x, y)，单位由 unit_system 决定。",
             "velocity": "二维轴心速度 (vx, vy)，默认均为 0。",
@@ -183,6 +200,11 @@
           "summary": "读取 facade 和底层 runtime 的不可变诊断快照。",
           "returns": "返回 ResultBundle；不会推进物理状态。",
           "parameters": {}
+        },
+        "output_capture": {
+          "summary": "读取当前轴承及其独立分析所使用的不可变输出采集策略。",
+          "returns": "返回 OutputCapturePolicy 或 None；读取不求解、不改变状态，reset 后保留相同策略。",
+          "parameters": {}
         }
       }
     },
@@ -194,7 +216,9 @@
       },
       "examples": [
         "bearing_analysis",
-        "harmonic_linearization"
+        "harmonic_linearization",
+        "output_capture",
+        "operation_cancellation"
       ],
       "members": {
         "find_equilibrium": {
@@ -203,12 +227,17 @@
           "parameters": {
             "load": "目标二维外载荷。",
             "initial_displacement": "Newton 迭代初始二维位移。",
-            "options": "迭代次数、容差、阻尼、差分步长和回退参数。"
+            "options": "迭代次数、容差、阻尼、差分步长和回退参数。",
+            "cancellation_requested": "可选无参数布尔回调；在完整分析评估边界返回 True 时抛出 OperationCancelled，并保留已完成样本或评估。不会中断内层数值求解。"
           },
           "raises": [
             {
               "type": "CalculationError",
               "when": "子求解失败或最终不能形成有效分析结果。"
+            },
+            {
+              "type": "OperationCancelled",
+              "when": "停止回调在安全边界返回 True；partial_result 保留已完成样本或评估，可能尚未形成最终分析结论。"
             }
           ]
         },
@@ -219,17 +248,25 @@
             "trajectory": "椭圆几何、方向、相位和空间转角。",
             "time_grid": "有限、严格递增的一维时间网格。",
             "frequency_hz": "轨迹频率，单位 Hz。",
-            "spool": "external_spool 模式下与时间网格逐点对应的二维命令序列。"
-          }
+            "spool": "external_spool 模式下与时间网格逐点对应的二维命令序列。",
+            "cancellation_requested": "可选无参数布尔回调；在完整分析评估边界返回 True 时抛出 OperationCancelled，并保留已完成样本或评估。不会中断内层数值求解。"
+          },
+          "raises": [
+            {
+              "type": "OperationCancelled",
+              "when": "停止回调在安全边界返回 True；partial_result 保留已完成样本或评估，可能尚未形成最终分析结论。"
+            }
+          ]
         },
         "dynamic_coefficients": {
           "summary": "在相干 FFT 网格上用正反涡动响应识别刚度 K 和阻尼 C。",
-          "returns": "返回 AnalysisResult，包含已识别系数、轨迹响应和频率诊断。",
+          "returns": "返回 AnalysisResult，包含已识别系数、轨迹响应和频率诊断。 取消时可保留完整正向轨迹和已完成的反向样本，但不返回尚未完成识别的刚度或阻尼。",
           "parameters": {
             "trajectory": "用于生成正反涡动的椭圆轨迹。",
             "time_grid": "均匀且覆盖目标非 DC FFT bin 的时间网格。",
             "frequency_hz": "需要识别的目标频率，单位 Hz。",
-            "spool": "external_spool 模式下与时间网格逐点对应的二维命令序列。"
+            "spool": "external_spool 模式下与时间网格逐点对应的二维命令序列。",
+            "cancellation_requested": "可选无参数布尔回调；在完整分析评估边界返回 True 时抛出 OperationCancelled，并保留已完成样本或评估。不会中断内层数值求解。"
           },
           "raises": [
             {
@@ -239,6 +276,10 @@
             {
               "type": "CalculationError",
               "when": "轨迹样本未全部收敛，或正反涡动位移矩阵的诊断、条件数检查或反演失败；异常包含 failure_snapshot。"
+            },
+            {
+              "type": "OperationCancelled",
+              "when": "停止回调在安全边界返回 True；partial_result 保留已完成样本或评估，可能尚未形成最终分析结论。"
             }
           ]
         },
@@ -248,12 +289,17 @@
           "parameters": {
             "operating_point": "二维量纲位移工作点。",
             "excitation_frequency": "线性化激励频率，单位 Hz。",
-            "spool": "external_spool 配置必须提供的归一化二维基准阀芯；内部控制配置不传此参数。"
+            "spool": "external_spool 配置必须提供的归一化二维基准阀芯；内部控制配置不传此参数。",
+            "cancellation_requested": "可选无参数布尔回调；基态计算前和完整基态计算后的安全边界检查。已开始的频域线性求解作为一个不可截断单元完成。"
           },
           "raises": [
             {
               "type": "CalculationError",
               "when": "轴承、网格、热耦合或边界不受支持，或基态/频域方程未收敛、基态不满足严格互补条件；数值失败保留 failure_snapshot。"
+            },
+            {
+              "type": "OperationCancelled",
+              "when": "停止回调在安全边界返回 True；partial_result 保留已完成样本或评估，可能尚未形成最终分析结论。"
             }
           ]
         }
@@ -490,7 +536,8 @@
         "options": "静平衡迭代、容差、阻尼和回退参数。"
       },
       "examples": [
-        "bearing_analysis"
+        "bearing_analysis",
+        "operation_cancellation"
       ],
       "members": {
         "solve": {
@@ -498,12 +545,17 @@
           "returns": "返回 AnalysisResult，包含平衡位移、力、残差和迭代历史。",
           "parameters": {
             "load": "目标二维外载荷。",
-            "initial_displacement": "静平衡迭代的初始二维位移。"
+            "initial_displacement": "静平衡迭代的初始二维位移。",
+            "cancellation_requested": "可选无参数布尔回调；在完整分析评估边界返回 True 时抛出 OperationCancelled，并保留已完成样本或评估。不会中断内层数值求解。"
           },
           "raises": [
             {
               "type": "CalculationError",
               "when": "轴承内层计算失败或静平衡最终不收敛。"
+            },
+            {
+              "type": "OperationCancelled",
+              "when": "停止回调在安全边界返回 True；partial_result 保留已完成样本或评估，可能尚未形成最终分析结论。"
             }
           ]
         }
@@ -533,7 +585,8 @@
       },
       "examples": [
         "simulation_from_file",
-        "simulation_programmatic"
+        "simulation_programmatic",
+        "operation_cancellation"
       ],
       "raises": [
         {
@@ -561,7 +614,9 @@
         "run": {
           "summary": "执行一次耦合仿真，并按 HistoryPolicy 保留真实提交快照。",
           "returns": "成功时返回完整 SimulationResult。",
-          "parameters": {},
+          "parameters": {
+            "cancellation_requested": "可选无参数布尔回调，在初始化前和每个完整物理步之间检查。返回 True 时抛出 OperationCancelled，partial_result 和 latest_result 保留已提交历史；初始化前取消返回空历史。"
+          },
           "raises": [
             {
               "type": "RuntimeError",
@@ -570,6 +625,10 @@
             {
               "type": "SimulationError",
               "when": "物理、history、recorder 或 observer 阶段失败，包括 ROS2 stage 求力失败（Ros2StageError）、预测-校正试算失败（CouplingTrialError，轴承已回到提交状态）或 on_nonconvergence=\"raise\" 时的界面迭代不收敛（CouplingIterationError）和 reset 阶段 jacobian_state 与耦合状态长度不符；partial_result 可能包含已提交历史。"
+            },
+            {
+              "type": "OperationCancelled",
+              "when": "停止回调在安全边界返回 True。部分结果只包含已提交状态，开启采集时保留最后安全状态的场；取消后仿真对象仍是一次性的。"
             }
           ]
         }
@@ -589,7 +648,8 @@
         "integrator": "耦合积分器：\"staggered\"（缺省，轴承力滞后一步，保持 0.4.5 路径）、\"ros2\"（两级 Rosenbrock-W，同步计算轴承力；0.4.6 中标记为功能不完善，实验性）或 \"predictor_corrector\"（0.4.7，保持轴承黑箱的预测-校正分区耦合，迭代界面力后每个轴承只提交一次）。正式计算缺省继续使用 staggered。",
         "ros2": "可选 ALB.dynamics.Ros2Options，只能与 integrator=\"ros2\" 同时使用；None 使用默认冻结 Jacobian 选项。jacobian_state 短于转子状态，或在没有阀驱动主动轴承时不等于转子状态长度，构造时拒绝；有阀驱动主动轴承时完整耦合长度在 run() 的 reset 阶段检查。",
         "initial_rotor_state": "可选完整 ROSS 转子状态向量 [q, dq/dt]，例如静平衡状态；None 保持零初始状态。形状必须与 rotor.current_state() 一致且全部有限；校验后保存为浮点数元组，配置因此可做相等比较。",
-        "predictor_corrector": "可选 ALB.dynamics.PredictorCorrectorOptions，只能与 integrator=\"predictor_corrector\" 同时使用；None 使用全部默认选项（iterate、linear 预测、Aitken 松弛、rtol = atol = 1e-6、最多 20 次试算、不收敛时警告）。"
+        "predictor_corrector": "可选 ALB.dynamics.PredictorCorrectorOptions，只能与 integrator=\"predictor_corrector\" 同时使用；None 使用全部默认选项（iterate、linear 预测、Aitken 松弛、rtol = atol = 1e-6、最多 20 次试算、不收敛时警告）。",
+        "output_capture": "可选 OutputCapturePolicy；None 默认关闭。字段采样和控制/阀芯/已发布有效温度遥测独立于 HistoryPolicy，只采集真实已提交状态，结果保存在 SimulationResult.captured。"
       },
       "raises": [
         {
@@ -598,7 +658,7 @@
         },
         {
           "type": "TypeError",
-          "when": "ros2 不是 Ros2Options 或 None、predictor_corrector 不是 PredictorCorrectorOptions 或 None，rotor 不满足 RotorProtocol，或 history、dependencies 类型不满足契约。"
+          "when": "ros2 不是 Ros2Options 或 None、predictor_corrector 不是 PredictorCorrectorOptions 或 None，rotor 不满足 RotorProtocol，或 history、dependencies 类型不满足契约。 output_capture 不是 OutputCapturePolicy 或 None。"
         }
       ],
       "fields": {
@@ -610,7 +670,8 @@
         "simulation_from_file",
         "simulation_control_period",
         "simulation_ros2",
-        "simulation_predictor_corrector"
+        "simulation_predictor_corrector",
+        "output_capture"
       ],
       "members": {}
     },
@@ -635,10 +696,13 @@
         "rotor_velocity": "与 rotor_displacement 同形状的速度历史。",
         "bearing_force": "首维为 n 的挂载轴承二维力历史。",
         "metadata": "完成状态、提交步数、history 模式等诊断；ROS2、预测-校正、控制周期或 initial_rotor_state 运行另含 integrator、time_step、control_periods、time_step_adjustment、ros2_options 和 initial_rotor_state，预测-校正运行还含 predictor_corrector_options 和 predictor_corrector_diagnostics。",
-        "convergence": "整次仿真的收敛或完成状态。"
+        "convergence": "整次仿真的收敛或完成状态。",
+        "captured": "仅关键字可传的不可变 ResultBundle 元组，默认空元组。每项 metadata 含 step_index、time、final；values['mounts'] 按 mount_0 等挂载索引保存 pads、telemetry 和 unavailable，场与遥测采样独立于普通历史数组。"
       },
       "examples": [
-        "simulation_from_file"
+        "simulation_from_file",
+        "output_capture",
+        "operation_cancellation"
       ],
       "members": {
         "diagnostics": {
@@ -648,11 +712,11 @@
         },
         "as_bundle": {
           "summary": "转换为统一的可持久化 ResultBundle。",
-          "returns": "返回包含四组历史数组和完成元数据的不可变结果包。",
+          "returns": "返回包含四组历史数组和完成元数据的不可变结果包。 captured 非空时按 step_00000000 等索引转换为可持久化嵌套映射；默认空采集不增加结果键。",
           "parameters": {}
         },
         "write": {
-          "summary": "把仿真历史和诊断写入一个新的制品目录；控制周期和 ROS2 运行的嵌套只读元数据同样序列化为 JSON。",
+          "summary": "把仿真历史和诊断写入一个新的制品目录；控制周期和 ROS2 运行的嵌套只读元数据同样序列化为 JSON。 捕获场和遥测数组以独立数组资产保存，真实网格和单位随结果保留。",
           "returns": "返回 ArtifactManifest。",
           "parameters": {
             "path": "目标输出目录。"
@@ -718,11 +782,13 @@
       "summary": "从已验证的不可变配置构建一个可直接计算的轴承 facade。",
       "returns": "返回 Bearing。",
       "parameters": {
-        "config": "BearingConfig；不接受普通 dict。"
+        "config": "BearingConfig；不接受普通 dict。",
+        "output_capture": "可选 OutputCapturePolicy；None 默认关闭。单点计算结果通过 details.values['captured'] 暴露所选真实场与遥测；reset 和独立分析沿用同一策略。"
       },
       "examples": [
         "bearing_programmatic",
-        "bearing_from_file"
+        "bearing_from_file",
+        "output_capture"
       ],
       "raises": [
         {
@@ -798,6 +864,69 @@
           "type": "ConfigurationError",
           "when": "仿真文档或其引用资源不满足 0.4 合同。"
         }
+      ]
+    },
+    "OutputCapturePolicy": {
+      "summary": "显式启用额外场与遥测的不可变策略，独立于物理配置和常规 HistoryPolicy。缺省 output_capture=None 完全关闭该采集路径。",
+      "returns": "返回经字段名、唯一性及采样间隔校验的 OutputCapturePolicy。场值、节点坐标、原生单元连接、数值单位和坐标单位随快照保存；不支持的输出在 unavailable 中说明。连接保持原生局部自由度顺序，绘图应按对应单元拓扑处理。",
+      "parameters": {
+        "fields": "所选输出的非空且不重复元组：pressure、film_thickness、temperature、viscosity、control_command、spool、thermal_t_eff；默认全选。有效温度仅从已发布的真实结果读取，未发布时省略。每个遥测通道的单位位于 units 映射，控制量归一化，有效温度为 degC。",
+        "field_downsample": "场快照间隔，必须为正整数或 None；None 只保留结束或取消安全边界的最终场，正整数还记录索引可整除的已提交步。单点 calculate 始终返回所选场。",
+        "telemetry_downsample": "遥测独立采样间隔，必须为正整数，默认每个已提交步记录；结束或取消时还保留最终安全状态。试算、回退和 ROS2 Jacobian 探测不产生额外时程点。"
+      },
+      "raises": [
+        {
+          "type": "ValueError",
+          "when": "字段为空、重复或不受支持，或者采样间隔不是正整数（不接受布尔值）。"
+        }
+      ],
+      "examples": [
+        "output_capture"
+      ],
+      "members": {}
+    },
+    "OperationCancelled": {
+      "summary": "用户请求停止后，在已完成物理步或分析评估边界抛出的稳定异常。partial_result 保留已完成结果；数值求解失败使用其他异常。",
+      "returns": "返回 OperationCancelled 实例。partial_result 可为 SimulationResult、AnalysisResult 或 None；failure_snapshot 可保存关闭阶段的附加诊断。",
+      "parameters": {
+        "message": "面向调用者的停止原因，默认 operation cancelled。",
+        "partial_result": "安全边界上已经完成的结果或 None；不包含未提交物理试算，也不把尚未识别完成的分析系数当成有效结果。"
+      },
+      "examples": [
+        "operation_cancellation"
+      ],
+      "members": {}
+    },
+    "get_configuration_schema": {
+      "summary": "返回配置编辑器可读取的独立字段说明，所有类型、单位、默认值、选项和约束均来自包内标准字段定义。",
+      "returns": "返回可 JSON 序列化的 dict，包含 schema_version、kind 和 groups。每次返回独立副本；has_default 区分未指定默认值与显式 null。字段说明不能代替配置构造器的语义校验。",
+      "parameters": {
+        "kind": "配置类别，只接受 bearing 或 simulation。"
+      },
+      "raises": [
+        {
+          "type": "ConfigurationError",
+          "when": "kind 不是 bearing 或 simulation。"
+        }
+      ],
+      "examples": [
+        "configuration_editor"
+      ]
+    },
+    "read_configuration_document": {
+      "summary": "只读加载并展开 UTF-8 JSON5 配置及 include，保留请求参数，不构造数值模型或调整转子步长。",
+      "returns": "返回包含 schema_version、kind、展开后 spec 的 dict，并附绝对 source 和 resource_root 编辑器元数据；导出原生 ALB 文档时移除这两个附加键。",
+      "parameters": {
+        "path": "轴承或仿真 JSON5 文档路径；include 沿用路径范围、重复键和循环引用检查。"
+      },
+      "raises": [
+        {
+          "type": "ConfigurationError",
+          "when": "文档无法读取或解析、顶层类别不合法，或 include 违反路径范围、重复键、循环引用及文档结构约束。"
+        }
+      ],
+      "examples": [
+        "configuration_editor"
       ]
     }
   }

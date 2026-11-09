@@ -182,7 +182,13 @@
   即分子阶数不得高于分母阶数。
 - `control.mode`：`pid`、`fuzzy_pid`、`uncontrolled` 或 `external_spool`。
   `pid` 模式的 `gains` 包含 `kp`、`ki`、`kd` 和 `feedforward`；
-  `frequency_hz` 是控制频率；`sensor_angles_deg` 是两个传感器角度。
+  `frequency_hz` 是增益归一化参考频率：微分增益除以 `2πf`，积分增益乘以
+  `2πf`；实际采样周期由 `control_period` 或 `time_step` 决定。
+  `sensor_angles_deg` 是两个传感器角度。
+- `control.reference_position`：仅用于 `pid`，默认 `[0, 0]`。在传感器投影前，
+  从两轴控制器输入中减去此固定参考位置。单位为控制器输入坐标；位移变换为单位阵、
+  速度变换为零时，填入轴颈参考位移除以径向间隙，例如 `[x_ref/c, y_ref/c]`。
+  指定被动静平衡位置为参考时，静止在该位置的零初始状态 PID 输出为零。
 - `control.control_period`：可选控制器采样周期 `Ts`，单位与 `time_step` 相同
   （量纲轴承为 s），只用于 `pid` 和 `fuzzy_pid`，其他模式拒绝。缺省 `null`
   表示 `Ts = time_step`，与 0.4.5 逐步更新完全一致。设置后控制器只在每

@@ -374,6 +374,15 @@ def _validate_active_sections(spec: Mapping[str, Any]) -> None:
         raise ConfigurationError(
             "spec.control.gains is accepted only when mode is pid"
         )
+    if "reference_position" in control:
+        path = "spec.control.reference_position"
+        if mode != "pid":
+            raise ConfigurationError(f"{path} is accepted only when mode is pid")
+        reference = np.asarray(control["reference_position"], dtype=object)
+        if reference.shape != (2,):
+            raise ConfigurationError(f"{path} must have shape (2,)")
+        for index, item in enumerate(reference):
+            _finite_float(item, f"{path}[{index}]")
     control_period = control.get("control_period")
     if control_period is not None:
         if mode not in {"pid", "fuzzy_pid"}:

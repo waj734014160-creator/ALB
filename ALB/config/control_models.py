@@ -132,7 +132,12 @@ class TransferFunctionServoConfig(ConfigData):
 
 @dataclass
 class PIDConfig(ConfigData):
-    """Configuration for the PID controller."""
+    """Configuration for the PID controller.
+
+    ``reference_position`` is a fixed two-axis reference in controller-input
+    coordinates, before sensor projection. Active bearings normalize journal
+    displacement by radial clearance before applying the control transforms.
+    """
 
     dt: float = 6.667e-4
     kp: float = 0.0
@@ -142,6 +147,7 @@ class PIDConfig(ConfigData):
     freq: float = 50
     sensor_angles: np.ndarray = field(default_factory=lambda: np.array([45, 135]))
     control_period: Optional[float] = None
+    reference_position: np.ndarray = field(default_factory=lambda: np.zeros(2))
 
     def __post_init__(self):
         if self.dt <= 0:
@@ -151,6 +157,14 @@ class PIDConfig(ConfigData):
         if self.kp < 0 or self.ki < 0 or self.kd < 0:
             raise ValueError("kp, ki and kd must be >= 0")
         self.control_period = _optional_control_period(self.control_period)
+        reference = np.asarray(self.reference_position, dtype=object)
+        if reference.shape != (2,):
+            raise ValueError("reference_position must have shape (2,)")
+        self.reference_position = np.asarray(
+            [_finite_real(f"reference_position[{i}]", item)
+             for i, item in enumerate(reference)],
+            dtype=float,
+        )
 
     @property
     def sample_period(self) -> float:

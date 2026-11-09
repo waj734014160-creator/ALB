@@ -12,6 +12,8 @@ from .api import (
     CalculationError,
     ConfigurationError,
     CouplingIterationWarning,
+    OperationCancelled,
+    OutputCapturePolicy,
     EllipseTrajectory,
     EquilibriumOptions,
     EquilibriumSolver,
@@ -27,6 +29,8 @@ from .api import (
     build_simulation,
     load_bearing_config,
     load_simulation_config,
+    get_configuration_schema,
+    read_configuration_document,
     simulation_from_file,
 )
 from .contracts import UnitSystem
@@ -46,6 +50,8 @@ __all__ = [
     "CalculationError",
     "ConfigurationError",
     "CouplingIterationWarning",
+    "OperationCancelled",
+    "OutputCapturePolicy",
     "EllipseTrajectory",
     "EquilibriumOptions",
     "EquilibriumSolver",
@@ -63,5 +69,7 @@ __all__ = [
     "build_simulation",
     "load_bearing_config",
     "load_simulation_config",
+    "get_configuration_schema",
+    "read_configuration_document",
     "simulation_from_file",
 ]

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Sequence, cast
+from typing import Any, Callable, Sequence, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -21,7 +21,8 @@ from ._analysis_numerics import (
     aggregate_active_linearization,
     linearize_film_runtime,
 )
-from .errors import CalculationError
+from .errors import CalculationError, OperationCancelled
+from .capture import capture_runtime, configure_capture
 from .results import AnalysisResult
 
 
@@ -62,6 +63,7 @@ class _EquilibriumEvaluation:
     force: FloatArray
     residual: float
     inner_converged: bool
+    captured: ResultBundle | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -438,7 +440,7 @@ def _new_bearing_runtime(bearing: Any) -> Any:
 
     from .building import build_runtime
 
-    return build_runtime(bearing.config)
+    return configure_capture(build_runtime(bearing.config), getattr(bearing, "output_capture", None))
 
 
 def _run_bearing_runtime(
@@ -520,6 +522,7 @@ class EquilibriumSolver:
         self._displacement_scale = 1.0
         self._force_scale = 1.0
         self._evaluations: list[_EquilibriumEvaluation] = []
+        self._cancellation_requested: Callable[[], bool] | None = None
 
     def _new_runtime(self) -> Any:
         return _new_bearing_runtime(self._bearing)
@@ -528,6 +531,7 @@ class EquilibriumSolver:
         self,
         load: object,
         initial_displacement: object = (0.0, 0.0),
+        *, cancellation_requested: Callable[[], bool] | None = None,
     ) -> AnalysisResult:
         """Find the displacement where bearing force balances ``load``.
 
@@ -539,6 +543,9 @@ class EquilibriumSolver:
         coordinates, forces, residuals, and the best iterate.
         """
 
+        if cancellation_requested is not None and not callable(cancellation_requested):
+            raise TypeError("cancellation_requested must be callable or None")
+        self._cancellation_requested = cancellation_requested
         target, initial_coordinate = self._prepare(
             load,
             initial_displacement,
@@ -680,6 +687,17 @@ class EquilibriumSolver:
     ) -> _EquilibriumEvaluation:
         """Evaluate and record one normalized bearing force."""
 
+        if self._cancellation_requested is not None and self._cancellation_requested():
+            last_capture = self._evaluations[-1].captured if self._evaluations else None
+            partial = AnalysisResult({
+                "evaluation_displacement": np.asarray([item.coordinate for item in self._evaluations]).reshape(-1, 2) * self._displacement_scale,
+                "evaluation_force": np.asarray([item.force for item in self._evaluations]).reshape(-1, 2) * self._force_scale,
+                "evaluation_relative_residual": np.asarray([item.residual for item in self._evaluations]),
+                **({"captured": last_capture.values} if last_capture is not None else {}),
+            }, {"schema": "alb.cancelled-equilibrium.v1", "cancelled": True},
+                ConvergenceStatus(0.0, False, message="cancelled at an evaluation boundary"))
+            raise OperationCancelled(partial_result=partial)
+
         try:
             force, convergence = _run_bearing_runtime(
                 self._bearing,
@@ -704,6 +722,8 @@ class EquilibriumSolver:
                 / self._load_norm
             ),
             inner_converged=convergence.converged,
+            captured=(None if getattr(self._bearing, "output_capture", None) is None else
+                      capture_runtime(self._runtime, self._bearing.output_capture.fields)),
         )
         self._evaluations.append(evaluation)
         return evaluation
@@ -831,6 +851,10 @@ class EquilibriumSolver:
             force_scale=self._force_scale,
             load=load,
         )
+        for item in reversed(outcome.evaluations):
+            if item.captured is not None and np.array_equal(item.coordinate, outcome.coordinate):
+                values["captured"] = item.captured.values
+                break
         metadata = {
             "schema": "alb.equilibrium-result.v0.4.1",
             "success": outcome.converged,
@@ -1023,6 +1047,7 @@ class BearingAnalysis:
         load: object,
         initial_displacement: object = (0.0, 0.0),
         options: EquilibriumOptions = EquilibriumOptions(),
+        *, cancellation_requested: Callable[[], bool] | None = None,
     ) -> AnalysisResult:
         """Find the displacement at which bearing force balances a static load.
 
@@ -1056,6 +1081,7 @@ class BearingAnalysis:
         return EquilibriumSolver(self._bearing, options).solve(
             load,
             initial_displacement,
+            cancellation_requested=cancellation_requested,
         )
 
     def trace_orbit(
@@ -1065,6 +1091,7 @@ class BearingAnalysis:
         *,
         frequency_hz: float,
         spool: Sequence[Sequence[float]] | None = None,
+        cancellation_requested: Callable[[], bool] | None = None,
     ) -> AnalysisResult:
         """Evaluate every sample of one explicit trajectory exactly once.
 
@@ -1076,6 +1103,8 @@ class BearingAnalysis:
         runtime isolates the analysis from ``bearing.latest_result``.
         """
 
+        if cancellation_requested is not None and not callable(cancellation_requested):
+            raise TypeError("cancellation_requested must be callable or None")
         if not isinstance(trajectory, EllipseTrajectory):
             raise TypeError("trajectory must be EllipseTrajectory")
         time = np.asarray(time_grid, dtype=float)
@@ -1094,9 +1123,23 @@ class BearingAnalysis:
         if spool_array is not None and spool_array.shape != displacement.shape:
             raise ValueError("spool must have shape (steps, 2)")
         runtime = self._bearing._fresh()
-        forces = []
-        convergence = []
+        forces: list[FloatArray] = []
+        convergence: list[ConvergenceStatus] = []
+        captured: dict[str, Any] = {}
+        last_captured: Any = None
+        policy = getattr(self._bearing, "output_capture", None)
         for index, current_time in enumerate(time):
+            if cancellation_requested is not None and cancellation_requested():
+                if last_captured is not None:
+                    captured[f"step_{index - 1:08d}"] = last_captured
+                partial = AnalysisResult({
+                    "time": time[:index], "displacement": displacement[:index],
+                    "velocity": velocity[:index], "force": np.asarray(forces).reshape(-1, 2),
+                    **({"captured": captured} if policy is not None else {}),
+                }, {"schema": "alb.cancelled-orbit.v1", "cancelled": True,
+                    "direction": trajectory.direction, "unit_system": runtime.unit_system.value},
+                    ConvergenceStatus(0.0, False, message="cancelled after completed orbit samples"))
+                raise OperationCancelled(partial_result=partial)
             result = runtime.calculate(
                 displacement=displacement[index],
                 velocity=velocity[index],
@@ -1109,6 +1152,16 @@ class BearingAnalysis:
             )
             forces.append(result.force)
             convergence.append(result.convergence)
+            if policy is not None:
+                last_captured = result.details.values["captured"]
+                keep_fields = index == len(time) - 1 or (policy.field_downsample is not None and index % policy.field_downsample == 0)
+                keep_telemetry = index % policy.telemetry_downsample == 0 or index == len(time) - 1
+                if keep_fields or keep_telemetry:
+                    captured[f"step_{index:08d}"] = {
+                        **dict(last_captured),
+                        "pads": last_captured["pads"] if keep_fields else {},
+                        "telemetry": last_captured["telemetry"] if keep_telemetry else {},
+                    }
         iterations = [
             item.iterations
             for item in convergence
@@ -1120,6 +1173,7 @@ class BearingAnalysis:
                 "displacement": displacement,
                 "velocity": velocity,
                 "force": np.asarray(forces, dtype=float),
+                **({"captured": captured} if policy is not None else {}),
                 "sample_converged": np.asarray(
                     [item.converged for item in convergence],
                     dtype=bool,
@@ -1159,6 +1213,7 @@ class BearingAnalysis:
         *,
         frequency_hz: float,
         spool: Sequence[Sequence[float]] | None = None,
+        cancellation_requested: Callable[[], bool] | None = None,
     ) -> AnalysisResult:
         """Identify stiffness ``K`` and damping ``C`` on a coherent FFT grid.
 
@@ -1181,13 +1236,26 @@ class BearingAnalysis:
             validated_time,
             frequency_hz=grid.frequency_hz,
             spool=spool,
+            cancellation_requested=cancellation_requested,
         )
-        reverse = self.trace_orbit(
-            trajectory.with_direction("reverse"),
-            validated_time,
-            frequency_hz=grid.frequency_hz,
-            spool=spool,
-        )
+        try:
+            reverse = self.trace_orbit(
+                trajectory.with_direction("reverse"),
+                validated_time,
+                frequency_hz=grid.frequency_hz,
+                spool=spool,
+                cancellation_requested=cancellation_requested,
+            )
+        except OperationCancelled as exc:
+            reverse_partial = exc.partial_result
+            exc.partial_result = AnalysisResult({
+                "forward": dict(forward.values),
+                "reverse": (dict(reverse_partial.values)
+                            if isinstance(reverse_partial, AnalysisResult) else {}),
+            }, {"schema": "alb.cancelled-dynamic-coefficients.v1", "cancelled": True,
+                "phase": "reverse"},
+                ConvergenceStatus(0.0, False, message="cancelled before identification"))
+            raise
         if not forward.convergence.converged or not reverse.convergence.converged:
             raise CalculationError(
                 "dynamic coefficient identification requires every orbit "
@@ -1405,6 +1473,7 @@ class BearingAnalysis:
         excitation_frequency: float,
         *,
         spool: object | None = None,
+        cancellation_requested: Callable[[], bool] | None = None,
     ) -> AnalysisResult:
         """Compute equation-derived coefficients at a dimensional operating point.
 
@@ -1427,6 +1496,10 @@ class BearingAnalysis:
         tau and thermal boundary branches are frozen at the production base.
         """
 
+        if cancellation_requested is not None and not callable(cancellation_requested):
+            raise TypeError("cancellation_requested must be callable or None")
+        if cancellation_requested is not None and cancellation_requested():
+            raise OperationCancelled()
         config = self._bearing.config
         if config.unit_system != "dimensional" or config.family not in {
             "active_lubricated",
@@ -1486,6 +1559,15 @@ class BearingAnalysis:
                 failure_snapshot=runtime.result_snapshot(),
             )
 
+        capture_values = ({} if getattr(self._bearing, "output_capture", None) is None else
+                          {"captured": capture_runtime(runtime, self._bearing.output_capture.fields).values})
+        if cancellation_requested is not None and cancellation_requested():
+            raise OperationCancelled(partial_result=AnalysisResult(
+                {"operating_point": point, "static_force": force, **capture_values},
+                {"schema": "alb.cancelled-harmonic.v1", "cancelled": True},
+                ConvergenceStatus(0.0, False, message="cancelled after completed static base"),
+            ))
+
         if thermal:
             from ALB.systems.alb.linearization import (
                 ThermalLinearizationError,
@@ -1511,6 +1593,7 @@ class BearingAnalysis:
                     str(exc), failure_snapshot=runtime.result_snapshot(),
                 ) from exc
             thermal_values["production_static_force"] = force
+            thermal_values.update(capture_values)
             return AnalysisResult(
                 thermal_values, thermal_metadata,
                 convergence=ConvergenceStatus(
@@ -1522,6 +1605,7 @@ class BearingAnalysis:
         values: dict[str, Any] = {
             "operating_point": point,
             "static_force": force,
+            **capture_values,
         }
         if config.family == "liquid_film":
             try:

@@ -68,6 +68,20 @@ class SimulationError(ALBError, RuntimeError):
         self.failure_snapshot: ResultBundle | None = None
 
 
+class OperationCancelled(ALBError):
+    """A user-requested stop at a completed physical or analysis boundary.
+
+    ``partial_result`` contains only completed samples, when available.
+    Cancellation never interrupts an inner numerical solve or publishes a trial.
+    """
+
+    def __init__(self, message: str = "operation cancelled", *,
+                 partial_result: object | None = None) -> None:
+        super().__init__(message)
+        self.partial_result = partial_result
+        self.failure_snapshot: ResultBundle | None = None
+
+
 class TimeStepAdjustedWarning(UserWarning):
     """The simulation step was changed to fit the controller sampling period.
 
@@ -96,5 +110,6 @@ __all__ = [
     "ConfigurationError",
     "CouplingIterationWarning",
     "SimulationError",
+    "OperationCancelled",
     "TimeStepAdjustedWarning",
 ]

@@ -28,7 +28,10 @@ def conservative_modal_reduction(
     gyroscopic: np.ndarray | None = None,
     input_matrix: np.ndarray | None = None,
 ) -> dict[str, np.ndarray | None]:
-    """Project a second-order system onto its lowest conservative modes."""
+    """Project a second-order system onto its lowest conservative modes.
+
+    Returns reduced M/K/C, optional G/B, the modal basis, and retained eigenvalues.
+    """
 
     degree_count = mass.shape[0]
     retained_count = min(mode_count, degree_count)

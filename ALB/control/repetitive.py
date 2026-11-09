@@ -20,6 +20,10 @@ from .valve import moog_servovalve
 
 @dataclass
 class RCConfig:
+    """Configure the native discrete repetitive controller.
+
+    dt is seconds, freq is Hz, and k_rc supplies one gain per error channel.
+    """
     dt: float
     freq: float
     k_rc: float | list | np.ndarray
@@ -28,7 +32,10 @@ class RCConfig:
     sensor_angles: list = None
 
 class RepetitiveController(BaseSimpleModel):
-    """Discrete repetitive controller for periodic disturbance rejection."""
+    """Discrete repetitive controller for periodic disturbance rejection.
+
+    The period is rounded to the nearest integer sample count; commands are normalized.
+    """
 
     def __init__(self, rc_config: RCConfig, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -71,7 +78,10 @@ class RepetitiveController(BaseSimpleModel):
         return True
 
     def input(self, t, error, *args, **kwargs):
-        """Validate and latch one periodic error sample without mutation."""
+        """Validate and latch one periodic error sample without mutation.
+
+        The error vector must contain exactly one finite value per configured gain.
+        """
 
         del args, kwargs
         self._lifecycle.require_input_slot()
@@ -82,7 +92,10 @@ class RepetitiveController(BaseSimpleModel):
         self._lifecycle.latch()
 
     def evaluate(self, *args, **kwargs):
-        """Advance the repetitive buffers exactly once for the latched sample."""
+        """Advance the repetitive buffers exactly once for the latched sample.
+
+        Returns the bounded command after updating the circular history buffers once.
+        """
 
         del args, kwargs
         with self._lifecycle.evaluation():
@@ -100,7 +113,10 @@ class RepetitiveController(BaseSimpleModel):
         return self.output()
 
     def output(self, *args, **kwargs):
-        """Read the completed repetitive command without moving its buffers."""
+        """Read the completed repetitive command without moving its buffers.
+
+        Returns a detached command vector and does not advance the buffer pointer.
+        """
 
         del args, kwargs
         self._lifecycle.require_output()
@@ -108,7 +124,10 @@ class RepetitiveController(BaseSimpleModel):
         return self._last_output.copy()
 
     def step(self, t, error):
-        """Compose input, evaluation, and output for one local sample."""
+        """Compose input, evaluation, and output for one local sample.
+
+        Each call follows the input/evaluate/output lifecycle and returns one command.
+        """
 
         self.input(t, error)
         self.evaluate()
@@ -116,14 +135,25 @@ class RepetitiveController(BaseSimpleModel):
 
     @property
     def lifecycle_state(self):
-        """Return the current strict runtime state."""
+        """Return the current strict runtime state.
+
+        The property reports lifecycle state without evaluating the controller.
+        """
 
         return self._lifecycle.state
 
     def calc_error(self, *args, **kwargs):
+        """Retain the historical no-op error hook.
+
+        Supply the error explicitly through input() or step().
+        """
         pass
 
     def save(self, tofile=True, path=None, name=None, *args, **kwargs):
+        """Retain the historical no-op persistence hook.
+
+        The application must collect and persist returned command samples.
+        """
         pass
 
 __all__ = ["RCConfig", "RepetitiveController"]

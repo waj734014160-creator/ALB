@@ -5,7 +5,7 @@
 > **高级 API。** 转子适配、自由度布局、耦合运行依赖、可选 ROS2 积分器选项和预测-校正积分器选项的高级入口。
 
 - 显式导出数：`5`
-- 源码合同摘要：`sha256:606fc9184c16cddb`
+- 源码合同摘要：`sha256:125194e74058af51`
 - 对应规则：中文语义元数据必须与源码参数、公开成员和英文 docstring 同步通过生成门禁。
 
 ## 安装
@@ -103,13 +103,15 @@ print(options.to_dict())
 <a id="example-ross-rotor"></a>
 ### 包装已有 ROSS rotor
 
-speed 使用 rad/s，dt 使用秒；输入、推进与读取状态是三个独立阶段。
+speed 使用 rad/s，dt 使用秒；输入、推进与读取状态是三个独立阶段。 geometry_snapshot() 返回实际轴向长度与单元尺寸；未保留的盘几何不补造。
 
 ```python
 from ALB.dynamics import RossRotor
 
 ross_model = ...  # Constructed ross.Rotor
 rotor = RossRotor(ross_model, speed=2.0 * 3.141592653589793 * 50.0, dt=1e-4)
+geometry = rotor.geometry_snapshot()
+print(geometry["axial_positions"], geometry["units"])
 ```
 
 <a id="example-dof-layout"></a>
@@ -502,12 +504,51 @@ x_index = layout.global_index(node=3, direction="x", total_dof=60)
     within the runtime tolerance.
     ```
 
+#### `RossRotor.geometry_snapshot() -> dict[str, Any]`
+
+只读取得底层 ROSS 真实节点位置、轴段尺寸、盘质量/惯量及支承位置，不推进、重建或写出模型。
+
+- 类别：`method`
+- 源码：`ALB/dynamics/rotor.py:424`
+- 返回标注：`dict[str, Any]`
+
+输入：
+
+无。
+
+输出：可 JSON 序列化的独立 dict：nodes 与 axial_positions 一一对应，shaft_elements 保留 n_l、n_r、L、idl、odl、idr、odr；disk_elements 保留节点、质量和惯量，并仅在原模型仍保留时返回 width、i_d、o_d；bearing_nodes 和 bearing_elements 描述支承节点。units 指定长度 m、质量 kg、惯量 kg*m^2。返回值可编辑而不影响原模型，不用质量反推未知盘尺寸。
+
+
+可能异常：
+
+| 类型 | 触发条件 |
+| --- | --- |
+| `ValueError` | 底层模型未发布真实 nodes/nodes_pos、两者数量不匹配或位置含非有限值；不生成等距假坐标。 |
+
+??? note "源码 docstring（英文原文）"
+    ```text
+    Return detached physical geometry published by the wrapped ROSS model.
+
+    The JSON-compatible mapping contains actual ``nodes`` and matching
+    ``axial_positions``, shaft endpoint diameters and lengths, available
+    disk geometry/mass/inertia, and bearing nodes. Lengths use m, masses
+    kg, and inertias kg*m^2. Missing optional disk dimensions are omitted;
+    mass and inertia are never converted into an invented drawing size.
+    ROSS versions that discard ``from_geometry`` dimensions therefore
+    publish disk nodes and mass/inertia only.
+
+    This read neither constructs a system matrix nor advances, resets,
+    or writes the rotor. Changing the returned lists or dictionaries
+    cannot change the runtime. A model without actual node positions
+    raises ``ValueError`` instead of substituting an equally spaced axis.
+    ```
+
 #### `RossRotor.continuesys()`
 
 从 ROSS 连续系统构造一阶保持 Ad、Bd0、Bd1 矩阵。
 
 - 类别：`method`
-- 源码：`ALB/dynamics/rotor.py:561`
+- 源码：`ALB/dynamics/rotor.py:610`
 - 返回标注：`未标注`
 
 输入：
@@ -530,7 +571,7 @@ x_index = layout.global_index(node=3, direction="x", total_dof=60)
 调用 ROSS 离散化并保存 A、B、C、D。
 
 - 类别：`method`
-- 源码：`ALB/dynamics/rotor.py:593`
+- 源码：`ALB/dynamics/rotor.py:642`
 - 返回标注：`未标注`
 
 输入：
@@ -553,7 +594,7 @@ x_index = layout.global_index(node=3, direction="x", total_dof=60)
 锁存一个全局自由度力向量，供下一次 advance 使用。
 
 - 类别：`method`
-- 源码：`ALB/dynamics/rotor.py:606`
+- 源码：`ALB/dynamics/rotor.py:655`
 - 返回标注：`未标注`
 
 输入：
@@ -588,7 +629,7 @@ x_index = layout.global_index(node=3, direction="x", total_dof=60)
 把一个或多个节点的 XY 力映射到全局自由度后锁存。
 
 - 类别：`method`
-- 源码：`ALB/dynamics/rotor.py:643`
+- 源码：`ALB/dynamics/rotor.py:692`
 - 返回标注：`未标注`
 
 输入：
@@ -626,7 +667,7 @@ x_index = layout.global_index(node=3, direction="x", total_dof=60)
 锁存一个已经验证的量纲 RotorLoadInput DTO。
 
 - 类别：`method`
-- 源码：`ALB/dynamics/rotor.py:684`
+- 源码：`ALB/dynamics/rotor.py:733`
 - 返回标注：`None`
 
 输入：
@@ -658,7 +699,7 @@ x_index = layout.global_index(node=3, direction="x", total_dof=60)
 不推进模型地读取统一 runtime 生命周期状态。
 
 - 类别：`property`
-- 源码：`ALB/dynamics/rotor.py:727`
+- 源码：`ALB/dynamics/rotor.py:776`
 - 返回标注：`LifecycleState`
 
 输入：
@@ -680,7 +721,7 @@ x_index = layout.global_index(node=3, direction="x", total_dof=60)
 使用当前锁存力推进恰好一个时间步并提交状态。
 
 - 类别：`method`
-- 源码：`ALB/dynamics/rotor.py:790`
+- 源码：`ALB/dynamics/rotor.py:839`
 - 返回标注：`未标注`
 
 输入：
@@ -710,7 +751,7 @@ x_index = layout.global_index(node=3, direction="x", total_dof=60)
 读取当前状态，不执行隐藏推进。
 
 - 类别：`method`
-- 源码：`ALB/dynamics/rotor.py:804`
+- 源码：`ALB/dynamics/rotor.py:853`
 - 返回标注：`未标注`
 
 输入：
@@ -743,7 +784,7 @@ x_index = layout.global_index(node=3, direction="x", total_dof=60)
 作为 RotorProtocol 输出端口读取已完成状态。
 
 - 类别：`method`
-- 源码：`ALB/dynamics/rotor.py:848`
+- 源码：`ALB/dynamics/rotor.py:897`
 - 返回标注：`未标注`
 
 输入：
@@ -767,7 +808,7 @@ x_index = layout.global_index(node=3, direction="x", total_dof=60)
 读取从 ROSS 模型推导的不可变节点自由度布局。
 
 - 类别：`property`
-- 源码：`ALB/dynamics/rotor.py:858`
+- 源码：`ALB/dynamics/rotor.py:907`
 - 返回标注：`RotorDofLayout`
 
 输入：
@@ -796,7 +837,7 @@ x_index = layout.global_index(node=3, direction="x", total_dof=60)
 把已提交时间、状态和输出打包为 ROSS TimeResponseResults。
 
 - 类别：`method`
-- 源码：`ALB/dynamics/rotor.py:873`
+- 源码：`ALB/dynamics/rotor.py:922`
 - 返回标注：`未标注`
 
 输入：
@@ -826,7 +867,7 @@ x_index = layout.global_index(node=3, direction="x", total_dof=60)
 提取指定节点的 XY 位移历史。
 
 - 类别：`method`
-- 源码：`ALB/dynamics/rotor.py:885`
+- 源码：`ALB/dynamics/rotor.py:934`
 - 返回标注：`未标注`
 
 输入：
@@ -858,7 +899,7 @@ x_index = layout.global_index(node=3, direction="x", total_dof=60)
 把关键字参数原样转发到 ross.Rotor.plot_rotor。
 
 - 类别：`method`
-- 源码：`ALB/dynamics/rotor.py:899`
+- 源码：`ALB/dynamics/rotor.py:948`
 - 返回标注：`未标注`
 
 输入：
@@ -889,7 +930,7 @@ x_index = layout.global_index(node=3, direction="x", total_dof=60)
 把当前转子历史包装为 SaveTreeNode，并可写入磁盘。
 
 - 类别：`method`
-- 源码：`ALB/dynamics/rotor.py:915`
+- 源码：`ALB/dynamics/rotor.py:964`
 - 返回标注：`未标注`
 
 输入：

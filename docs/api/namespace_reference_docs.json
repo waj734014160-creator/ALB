@@ -33,8 +33,8 @@
     },
     "ross-rotor": {
       "title": "包装已有 ROSS rotor",
-      "description": "speed 使用 rad/s，dt 使用秒；输入、推进与读取状态是三个独立阶段。",
-      "code": "from ALB.dynamics import RossRotor\n\nross_model = ...  # Constructed ross.Rotor\nrotor = RossRotor(ross_model, speed=2.0 * 3.141592653589793 * 50.0, dt=1e-4)"
+      "description": "speed 使用 rad/s，dt 使用秒；输入、推进与读取状态是三个独立阶段。 geometry_snapshot() 返回实际轴向长度与单元尺寸；未保留的盘几何不补造。",
+      "code": "from ALB.dynamics import RossRotor\n\nross_model = ...  # Constructed ross.Rotor\nrotor = RossRotor(ross_model, speed=2.0 * 3.141592653589793 * 50.0, dt=1e-4)\ngeometry = rotor.geometry_snapshot()\nprint(geometry[\"axial_positions\"], geometry[\"units\"])"
     },
     "dof-layout": {
       "title": "建立六自由度节点布局",
@@ -51,10 +51,55 @@
       "description": "该入口校验 manifest、角色、路径、metadata schema 和所有 SHA-256，不加载 Torch 网络。",
       "code": "from ALB.surrogate import open_model_package\n\npackage = open_model_package(\"model_package\")\nprint(package.manifest[\"schema\"])"
     },
+    "thermal-memory": {
+      "title": "显式推进热记忆状态",
+      "description": "先从安全基线包构建模型，再传入当前12列无量纲工况和实际秒数；只有接受物理时间步后才保存返回状态。",
+      "code": "from ALB.surrogate import ThermalMemoryMLP\n\nmodel = ThermalMemoryMLP.from_baseline_package(\"baseline_m35\")\nstate = model.initialize(x_initial)\nforce, trial_state = model.predict_step(x_current, dt=0.001, state=state)\n# Commit only after the caller accepts the physical time step.\nstate = trial_state"
+    },
+    "save-thermal-memory": {
+      "title": "保存带热记忆的模型包",
+      "description": "保存冻结基线、记忆分支权重、时间尺度和NPZ scaler；不覆盖已有目录，不把某条轨迹状态写入模型。",
+      "code": "from ALB.surrogate import save_thermal_memory_package\n\npackage = save_thermal_memory_package(model, \"thermal_memory_package\")"
+    },
+    "load-thermal-memory": {
+      "title": "加载带热记忆的模型包",
+      "description": "校验摘要和模型类型后以 weights_only 加载权重；加载后由调用者初始化每条轨迹状态。",
+      "code": "from ALB.surrogate import load_thermal_memory_package\n\nmodel = load_thermal_memory_package(\"thermal_memory_package\", device=\"cpu\")\nstate = model.initialize(x_initial)"
+    },
     "load-package": {
       "title": "加载模型包用于推理",
-      "description": "加载前重复执行完整 package 校验，并用安全 Torch/NPZ 路径构建 ALBNN。",
-      "code": "from ALB.surrogate import load_albnn_package\n\nmodel = load_albnn_package(\n    \"model_package\",\n    use_augment=None,\n    runtime_parameters={\"clearance\": 8e-5},\n)"
+      "description": "加载前重复执行完整 package 校验，并用安全 Torch/NPZ 路径构建 ALBNN；只在 ex, ey >= 0 象限训练的包用 symmetry=\"c4\" 覆盖全平面。",
+      "code": "from ALB.surrogate import load_albnn_package\n\nmodel = load_albnn_package(\n    \"model_package\",\n    use_augment=None,\n    runtime_parameters={\"clearance\": 8e-5},\n    symmetry=\"c4\",\n)"
+    },
+    "research-lqg": {
+      "title": "设计并回放研究用 LQG/ESO",
+      "description": "设计需要真实转子、轴承线性化系数和权重；不会自动接入正式 BearingConfig。",
+      "code": "from ALB.control import ALBLQGController, second_order_servovalve\n\ncontroller = ALBLQGController(rotor, dt=0.001, freq=50.0, eso_enable=True)\ncontroller.add_bearing(second_order_servovalve(0.001), K, C, dxv, act_node=0, sensor_node=0)\ncontroller.build_plant()\ndimensions = controller.get_built_dimensions()\ncontroller.design_controller(Q_phys, R, Qn_phys, Rn)\ncommand = controller.step(0.0, displacement)"
+    },
+    "research-repetitive": {
+      "title": "回放重复控制器",
+      "description": "误差与输出使用归一化通道；此例不代表闭环系统稳定性。",
+      "code": "from ALB.control import RCConfig, RepetitiveController\n\ncontroller = RepetitiveController(RCConfig(dt=0.001, freq=50.0, k_rc=[0.1, 0.1]))\ncommand = controller.step(0.0, [0.1, -0.1])"
+    },
+    "research-lti": {
+      "title": "推进连续或离散线性系统",
+      "description": "两个包装器沿用各自原生首样本与推进时刻约定。",
+      "code": "import control\nfrom ALB.control import TSLti, TSDlti\n\nsystem = control.ss([[-2.0]], [[1.0]], [[1.0]], [[0.0]])\ncontinuous = TSLti(system, dt=0.001)\ndiscrete = TSDlti(system, dt=0.001)\ncontinuous.input(0.0, [1.0])\ncontinuous.evaluate()\nprint(continuous.output())"
+    },
+    "research-reduction": {
+      "title": "比较原系统与模态降阶",
+      "description": "模态选择可能按共轭对保留额外状态；实际阶次以返回系统为准。",
+      "code": "import control\nfrom ALB.control import modal_truncation_by_frequency\n\nsystem = control.ss([[-1.0, 0.0], [0.0, -10.0]], [[1.0], [1.0]], [[1.0, 1.0]], [[0.0]])\nreduced, projection = modal_truncation_by_frequency(system, (0.0, 1.0))\nprint(reduced.A, projection[\"V\"])"
+    },
+    "research-conservative": {
+      "title": "投影保守模态",
+      "description": "质量、刚度与阻尼矩阵使用一致单位和自由度顺序。",
+      "code": "import numpy as np\nfrom ALB.control import conservative_modal_reduction\n\nreduced = conservative_modal_reduction(np.eye(2), np.diag([100.0, 400.0]), np.eye(2), mode_count=1)\nprint(reduced[\"eigenvalues\"])"
+    },
+    "research-lstm": {
+      "title": "加载热残差 LSTM 并推进显式状态",
+      "description": "该接口为实验性离线推理；结构从包中恢复，状态由调用者保存。",
+      "code": "from ALB.surrogate import load_thermal_residual_lstm_package\n\nmodel = load_thermal_residual_lstm_package(\"thermal_residual_package\")\nstate = model.initialize(x_initial)\nforce, next_state = model.predict_step(x_current, dt=0.001, state=state)\nstate = next_state"
     }
   },
   "namespaces": {
@@ -62,7 +107,7 @@
       "title": "Control",
       "extra": "control",
       "stability": "advanced",
-      "summary": "控制器、阀和自适应阻尼策略的高级显式入口。",
+      "summary": "控制器、阀和自适应阻尼的高级显式入口；LQG/ESO、重复控制、线性模型与降阶属于研究接口，未自动接入 BearingConfig。",
       "symbols": {
         "ControllerBlock": {
           "summary": "把满足 ControllerProtocol 的原生控制器绑定到 ALB 的严格命令生命周期。",
@@ -72,17 +117,28 @@
           },
           "returns": "构造并返回 ControllerBlock；命令值通过继承的 output() 端口读取。",
           "raises": [
-            {"type": "ValueError", "when": "unit_system 不能转换为 UnitSystem。"}
+            {
+              "type": "ValueError",
+              "when": "unit_system 不能转换为 UnitSystem。"
+            }
           ],
-          "examples": ["controller-block"],
+          "examples": [
+            "controller-block"
+          ],
           "members": {
             "compute_command": {
               "summary": "消费已经锁存的 ControlInput，执行一次控制律并发布 ControlOutput。",
               "parameters": {},
               "returns": "无直接返回值；结果保存在 block 的输出端口。",
               "raises": [
-                {"type": "RuntimeError", "when": "尚未锁存新的输入，或生命周期顺序非法。"},
-                {"type": "TypeError", "when": "包装对象不再满足 ControllerProtocol。"}
+                {
+                  "type": "RuntimeError",
+                  "when": "尚未锁存新的输入，或生命周期顺序非法。"
+                },
+                {
+                  "type": "TypeError",
+                  "when": "包装对象不再满足 ControllerProtocol。"
+                }
               ]
             }
           }
@@ -95,17 +151,28 @@
           },
           "returns": "构造并返回 ValveBlock；阀芯输出通过继承的 output() 端口读取。",
           "raises": [
-            {"type": "ValueError", "when": "unit_system 不能转换为 UnitSystem。"}
+            {
+              "type": "ValueError",
+              "when": "unit_system 不能转换为 UnitSystem。"
+            }
           ],
-          "examples": ["valve-block"],
+          "examples": [
+            "valve-block"
+          ],
           "members": {
             "evaluate": {
               "summary": "消费已经锁存的 ValveInput，执行阀模型并发布 ValveOutput。",
               "parameters": {},
               "returns": "无直接返回值；阀芯结果保存在 block 的输出端口。",
               "raises": [
-                {"type": "RuntimeError", "when": "输入或生命周期状态不满足评估前置条件。"},
-                {"type": "TypeError", "when": "包装对象不再满足 ServoValveProtocol。"}
+                {
+                  "type": "RuntimeError",
+                  "when": "输入或生命周期状态不满足评估前置条件。"
+                },
+                {
+                  "type": "TypeError",
+                  "when": "包装对象不再满足 ServoValveProtocol。"
+                }
               ]
             }
           }
@@ -124,17 +191,30 @@
           },
           "returns": "不可变规则数据对象；字段同时构成 AdaptiveDampController 的边界。",
           "raises": [
-            {"type": "ValueError", "when": "上下限、缩放因子、比值或耐心次数超出允许范围。"}
+            {
+              "type": "ValueError",
+              "when": "上下限、缩放因子、比值或耐心次数超出允许范围。"
+            }
           ],
-          "examples": ["adaptive-damp"],
+          "examples": [
+            "adaptive-damp"
+          ],
           "members": {
             "from_dict": {
               "summary": "把 None、现有配置或普通 mapping 规范化为 AdaptiveDampConfig。",
-              "parameters": {"data": "None、AdaptiveDampConfig 或字段 mapping；mapping 中未知键被忽略。"},
+              "parameters": {
+                "data": "None、AdaptiveDampConfig 或字段 mapping；mapping 中未知键被忽略。"
+              },
               "returns": "None、原对象或新构造的 AdaptiveDampConfig。",
               "raises": [
-                {"type": "TypeError", "when": "data 类型不受支持。"},
-                {"type": "ValueError", "when": "字段值违反配置约束。"}
+                {
+                  "type": "TypeError",
+                  "when": "data 类型不受支持。"
+                },
+                {
+                  "type": "ValueError",
+                  "when": "字段值违反配置约束。"
+                }
               ]
             },
             "to_dict": {
@@ -152,27 +232,430 @@
           },
           "returns": "有状态 AdaptiveDampController；每次启用的 update 都向 history 添加审计记录。",
           "raises": [
-            {"type": "TypeError", "when": "config 不能规范化为支持的类型。"},
-            {"type": "ValueError", "when": "config 字段违反约束。"}
+            {
+              "type": "TypeError",
+              "when": "config 不能规范化为支持的类型。"
+            },
+            {
+              "type": "ValueError",
+              "when": "config 字段违反约束。"
+            }
           ],
-          "examples": ["adaptive-damp"],
+          "examples": [
+            "adaptive-damp"
+          ],
           "members": {
-            "enabled": {"summary": "报告残差驱动更新是否启用。", "parameters": {}, "returns": "bool 开关。"},
-            "value": {"summary": "读取下一次求解器迭代应使用的当前松弛值。", "parameters": {}, "returns": "float 当前值。"},
-            "max_value": {"summary": "读取配置上限或由初值形成的有效上限。", "parameters": {}, "returns": "float 有效上限。"},
-            "min_value": {"summary": "读取不超过有效上限的下界。", "parameters": {}, "returns": "float 有效下限。"},
+            "enabled": {
+              "summary": "报告残差驱动更新是否启用。",
+              "parameters": {},
+              "returns": "bool 开关。"
+            },
+            "value": {
+              "summary": "读取下一次求解器迭代应使用的当前松弛值。",
+              "parameters": {},
+              "returns": "float 当前值。"
+            },
+            "max_value": {
+              "summary": "读取配置上限或由初值形成的有效上限。",
+              "parameters": {},
+              "returns": "float 有效上限。"
+            },
+            "min_value": {
+              "summary": "读取不超过有效上限的下界。",
+              "parameters": {},
+              "returns": "float 有效下限。"
+            },
             "reset": {
               "summary": "清空残差和动作历史，并可替换后续复位所用初值。",
-              "parameters": {"initial_value": "可选新初值；None 保留原初值。"},
+              "parameters": {
+                "initial_value": "可选新初值；None 保留原初值。"
+              },
               "returns": "None；原对象就地复位。"
             },
             "update": {
               "summary": "记录一个残差，根据阈值选择 shrink、grow 或 hold。",
-              "parameters": {"error": "可转换为 float 的残差；NaN/Inf 会触发 shrink 并重置比较基线。"},
+              "parameters": {
+                "error": "可转换为 float 的残差；NaN/Inf 会触发 shrink 并重置比较基线。"
+              },
               "returns": "float 下一次迭代使用的松弛值。",
-              "raises": [{"type": "TypeError/ValueError", "when": "error 不能转换为 float。"}]
+              "raises": [
+                {
+                  "type": "TypeError/ValueError",
+                  "when": "error 不能转换为 float。"
+                }
+              ]
             }
           }
+        },
+        "ALBLQGController": {
+          "summary": "研究用转子—阀 LQG 控制器，可带 ESO 扰动观测支路；设计与离线回放接口未接入正式轴承控制模式。",
+          "parameters": {
+            "rotor": "具有当前 ROSS 模型和速度的 ALB 转子包装器。",
+            "dt": "采样或推进时间，单位为秒；必须与调用的实际时间间隔一致。",
+            "freq": "轴转频率，单位 Hz。",
+            "eso_enable": "是否启用基于正弦扰动模型的扩展状态观测器。",
+            "output_min": "归一化控制输出下界，可为标量或逐通道数组。",
+            "output_max": "归一化控制输出上界，可为标量或逐通道数组。",
+            "config": "LQGConfig 或兼容映射；提供时不能同时传入 dt。"
+          },
+          "returns": "有状态控制器；先配置轴承并 build_plant，再 design_controller，最后逐样本 step。",
+          "examples": [
+            "research-lqg"
+          ],
+          "members": {
+            "add_bearing": {
+              "summary": "登记一组轴承执行与传感通道。",
+              "parameters": {
+                "valve": "伺服阀对象，公开 main_model 提供状态空间矩阵。",
+                "K": "当前轴承 2×2 刚度矩阵，单位 N/m。",
+                "C": "当前轴承 2×2 阻尼矩阵，单位 N·s/m。",
+                "dxv": "两方向归一化阀芯到力的增益。",
+                "act_node": "执行器所在转子节点索引。",
+                "sensor_node": "位移传感器所在节点索引。"
+              },
+              "returns": "当前控制器，便于连续配置。"
+            },
+            "add_unbalance_node": {
+              "summary": "登记正弦扰动输入的转子节点。",
+              "parameters": {
+                "node": "扰动所在的转子节点索引。"
+              },
+              "returns": "当前控制器。"
+            },
+            "get_dimensions": {
+              "summary": "在装配前估计转子、阀、输入输出和 ESO 状态数。",
+              "parameters": {
+                "rotor_order": "可选目标转子状态阶次，仅用于维度估计。",
+                "verbose": "是否打印维度摘要。"
+              },
+              "returns": "维度名称到整数的字典。"
+            },
+            "get_built_dimensions": {
+              "summary": "读取装配及降阶后的物理与约化维度。",
+              "parameters": {},
+              "returns": "维度字典；仅在 build_plant 后可用。"
+            },
+            "build_plant": {
+              "summary": "装配转子、轴承、阀和可选扰动输入，并可先降阶转子。",
+              "parameters": {
+                "rotor_reduce_func": "可选转子降阶函数，接受状态空间对象并返回模型和投影信息。",
+                "rotor_reduce_kwargs": "传入转子降阶函数的参数。"
+              },
+              "returns": "当前控制器；名义 A/B/C 和扰动矩阵已就绪。"
+            },
+            "design_controller": {
+              "summary": "投影物理权重，求 LQR/LQE，按需降阶并 Tustin 离散。",
+              "parameters": {
+                "Q_phys": "物理名义状态域的 LQR 状态权重矩阵。",
+                "R": "控制输入权重矩阵。",
+                "Qn_phys": "物理或扩展状态域的过程噪声权重矩阵。",
+                "Rn": "测量噪声权重矩阵。",
+                "ctrl_reduce_func": "可选连续控制器降阶函数。",
+                "ctrl_reduce_kwargs": "控制器降阶参数。",
+                "plot_bode": "是否打开原阶与降阶 Bode 对比图。"
+              },
+              "returns": "当前控制器，可开始 input/evaluate/output。"
+            },
+            "assemble_open_loop": {
+              "summary": "构建带执行、位移/速度传感和扰动通道的转子模型。",
+              "parameters": {},
+              "returns": "连续状态空间系统。"
+            },
+            "apply_reduction_and_discretize": {
+              "summary": "按需降阶连续控制器并离散化，重置运行状态。",
+              "parameters": {
+                "reduce_func": "状态空间降阶函数。",
+                "reduce_kwargs": "传入降阶函数的参数。",
+                "plot_bode": "是否打开原阶与降阶 Bode 对比图。"
+              },
+              "returns": "无直接返回；active_ctrl_sys_d 和运行状态更新。"
+            },
+            "input": {
+              "summary": "校验并锁存一个输入样本，尚不推进状态。",
+              "parameters": {
+                "t": "本次样本的时间，单位秒。",
+                "y_disp": "每个传感轴承 x/y 位移，单位 m。"
+              },
+              "returns": "无直接返回；控制器进入可评估状态。"
+            },
+            "evaluate": {
+              "summary": "消费锁存输入并且只推进一次。",
+              "parameters": {},
+              "returns": "本次控制指令副本。"
+            },
+            "output": {
+              "summary": "读取已完成的控制指令，不推进状态。",
+              "parameters": {},
+              "returns": "只读语义的独立数值向量副本。"
+            },
+            "step": {
+              "summary": "依次完成输入、评估及输出读取。",
+              "parameters": {
+                "t": "本次样本的时间，单位秒。",
+                "y_disp": "每个传感轴承 x/y 位移，单位 m。"
+              },
+              "returns": "本次归一化控制指令。"
+            },
+            "lifecycle_state": {
+              "summary": "读取当前严格生命周期状态。",
+              "parameters": {},
+              "returns": "RuntimeState 枚举。"
+            },
+            "get_history": {
+              "summary": "读取已经提交的时间、位移、原始/限幅指令及估计状态历史。",
+              "parameters": {
+                "to_dataframe": "true 返回 DataFrame，false 返回原始历史映射。"
+              },
+              "returns": "DataFrame 或原始数组映射。"
+            },
+            "calc_error": {
+              "summary": "保留历史占位接口，不计算误差指标。",
+              "parameters": {
+                "args": "保留的位置参数；按具体方法的源码约定处理。",
+                "kwargs": "额外构造参数；线性包装器可用 x0，LSTM 构造支持 hidden_size 等。"
+              },
+              "returns": "LQG 返回 0；重复控制返回 None。"
+            },
+            "save": {
+              "summary": "保留历史空持久化接口；GUI 使用独立 artifact writer。",
+              "parameters": {
+                "tofile": "历史保留参数；该类 save 为 no-op，不写文件。",
+                "path": "模型包目录或相应资源路径。",
+                "name": "历史保留名称参数。",
+                "args": "保留的位置参数；按具体方法的源码约定处理。",
+                "kwargs": "额外构造参数；线性包装器可用 x0，LSTM 构造支持 hidden_size 等。"
+              },
+              "returns": "None，不写文件。"
+            },
+            "print_open_loop_modes": {
+              "summary": "历史模态打印辅助接口，工作台不调用。",
+              "parameters": {},
+              "returns": "无直接返回；沿用当前源码打印路径。"
+            },
+            "summary": {
+              "summary": "打印当前控制器配置摘要。",
+              "parameters": {},
+              "returns": "None。"
+            },
+            "plot_rotor_reduction": {
+              "summary": "绘制转子原阶与指定降阶模型的通道响应。",
+              "parameters": {
+                "reduce_func": "状态空间降阶函数。",
+                "reduce_kwargs": "传入降阶函数的参数。",
+                "channel": "绘图时选择的输出、输入通道索引对。"
+              },
+              "returns": "按源码执行 Matplotlib 绘图。"
+            }
+          }
+        },
+        "RCConfig": {
+          "summary": "研究用重复控制参数；周期按 freq 与 dt 换算为整数样本数。",
+          "parameters": {
+            "dt": "采样或推进时间，单位为秒；必须与调用的实际时间间隔一致。",
+            "freq": "轴转频率，单位 Hz。",
+            "k_rc": "标量或每个误差通道一个重复学习增益。",
+            "q_filter": "每周期历史输出的乘法遗忘系数。",
+            "m_lead": "误差前馈读取相对当前指针的超前样本数。",
+            "sensor_angles": "历史传感器角度配置，默认 [0, 90]。"
+          },
+          "returns": "保存采样、增益、滤波和超前参数的 dataclass。",
+          "examples": [
+            "research-repetitive"
+          ],
+          "members": {}
+        },
+        "RepetitiveController": {
+          "summary": "基于循环历史的实验性重复控制器，输入为归一化误差，输出受原生限幅保护。",
+          "parameters": {
+            "rc_config": "RCConfig 配置对象。",
+            "args": "保留的位置参数；按具体方法的源码约定处理。",
+            "kwargs": "额外构造参数；线性包装器可用 x0，LSTM 构造支持 hidden_size 等。"
+          },
+          "returns": "有状态控制器；input/evaluate/output 或 step 推进。",
+          "examples": [
+            "research-repetitive"
+          ],
+          "members": {
+            "input": {
+              "summary": "校验并锁存一个输入样本，尚不推进状态。",
+              "parameters": {
+                "t": "本次样本的时间，单位秒。",
+                "error": "本次各通道的归一化误差向量。",
+                "args": "保留的位置参数；按具体方法的源码约定处理。",
+                "kwargs": "额外构造参数；线性包装器可用 x0，LSTM 构造支持 hidden_size 等。"
+              },
+              "returns": "无直接返回；控制器进入可评估状态。"
+            },
+            "evaluate": {
+              "summary": "消费锁存输入并且只推进一次。",
+              "parameters": {
+                "args": "保留的位置参数；按具体方法的源码约定处理。",
+                "kwargs": "额外构造参数；线性包装器可用 x0，LSTM 构造支持 hidden_size 等。"
+              },
+              "returns": "本次控制指令副本。"
+            },
+            "output": {
+              "summary": "读取已完成的控制指令，不推进状态。",
+              "parameters": {
+                "args": "保留的位置参数；按具体方法的源码约定处理。",
+                "kwargs": "额外构造参数；线性包装器可用 x0，LSTM 构造支持 hidden_size 等。"
+              },
+              "returns": "只读语义的独立数值向量副本。"
+            },
+            "step": {
+              "summary": "依次完成输入、评估及输出读取。",
+              "parameters": {
+                "t": "本次样本的时间，单位秒。",
+                "error": "本次各通道的归一化误差向量。"
+              },
+              "returns": "本次归一化控制指令。"
+            },
+            "lifecycle_state": {
+              "summary": "读取当前严格生命周期状态。",
+              "parameters": {},
+              "returns": "RuntimeState 枚举。"
+            },
+            "calc_error": {
+              "summary": "保留历史占位接口，不计算误差指标。",
+              "parameters": {
+                "args": "保留的位置参数；按具体方法的源码约定处理。",
+                "kwargs": "额外构造参数；线性包装器可用 x0，LSTM 构造支持 hidden_size 等。"
+              },
+              "returns": "LQG 返回 0；重复控制返回 None。"
+            },
+            "save": {
+              "summary": "保留历史空持久化接口；GUI 使用独立 artifact writer。",
+              "parameters": {
+                "tofile": "历史保留参数；该类 save 为 no-op，不写文件。",
+                "path": "模型包目录或相应资源路径。",
+                "name": "历史保留名称参数。",
+                "args": "保留的位置参数；按具体方法的源码约定处理。",
+                "kwargs": "额外构造参数；线性包装器可用 x0，LSTM 构造支持 hidden_size 等。"
+              },
+              "returns": "None，不写文件。"
+            }
+          }
+        },
+        "TSLti": {
+          "summary": "连续线性模型的显式生命周期包装器，沿用原生插值与首样本约定。",
+          "parameters": {
+            "Gs": "control 包支持的连续传递函数或状态空间模型。",
+            "dt": "采样或推进时间，单位为秒；必须与调用的实际时间间隔一致。",
+            "kwargs": "额外构造参数；线性包装器可用 x0，LSTM 构造支持 hidden_size 等。"
+          },
+          "returns": "可逐样本输入、推进和读取输出的连续系统包装器。",
+          "examples": [
+            "research-lti"
+          ],
+          "members": {}
+        },
+        "TSDlti": {
+          "summary": "连续模型离散化后的原生 DLTI 包装器，每次 evaluate 推进后发布输出。",
+          "parameters": {
+            "Gs": "control 包支持的连续传递函数或状态空间模型。",
+            "dt": "采样或推进时间，单位为秒；必须与调用的实际时间间隔一致。",
+            "kwargs": "额外构造参数；线性包装器可用 x0，LSTM 构造支持 hidden_size 等。"
+          },
+          "returns": "可逐样本输入、推进和读取输出的离散系统包装器。",
+          "examples": [
+            "research-lti"
+          ],
+          "members": {}
+        },
+        "second_order_servovalve": {
+          "summary": "用固有频率、阻尼比和可选延时构建单位增益二阶伺服阀。",
+          "parameters": {
+            "dt": "采样或推进时间，单位为秒；必须与调用的实际时间间隔一致。",
+            "natural_frequency_hz": "二阶阀固有频率，Hz，必须为正。",
+            "damping_ratio": "二阶阀阻尼比，必须为正。",
+            "delay": "非负延时，单位秒。"
+          },
+          "returns": "ServoValve2，内部采用已验证的连续二阶模型及可选 Pade 延时近似。",
+          "examples": [
+            "research-lqg"
+          ],
+          "members": {}
+        },
+        "balanced_truncation": {
+          "summary": "带 alpha 平移的研究用平衡截断；Gramian 计算需要可用的 Slycot 后端。",
+          "parameters": {
+            "sys": "待处理的连续时间状态空间系统。",
+            "order": "目标保留状态阶次；模态选择可能保留完整共轭对。",
+            "alpha": "执行降阶前的实轴稳定性平移量。"
+          },
+          "returns": "(降阶状态空间系统, 含 W/V 投影矩阵和方法名的字典)。",
+          "examples": [
+            "research-reduction"
+          ],
+          "members": {}
+        },
+        "modal_truncation_by_frequency": {
+          "summary": "按自然频率区间选择实 Schur 模态，沿用现有零直通项约定。",
+          "parameters": {
+            "sys": "待处理的连续时间状态空间系统。",
+            "freq_range_hz": "保留的自然频率区间 (下限, 上限)，Hz。",
+            "alpha": "执行降阶前的实轴稳定性平移量。"
+          },
+          "returns": "(降阶状态空间系统, 含实际阶次和 W/V 的字典)。",
+          "examples": [
+            "research-reduction"
+          ],
+          "members": {}
+        },
+        "modal_truncation_by_damping": {
+          "summary": "按较小阻尼比选择 Schur 模态；实际阶次可因并列或共轭模态超过请求值。",
+          "parameters": {
+            "sys": "待处理的连续时间状态空间系统。",
+            "order": "目标保留状态阶次；模态选择可能保留完整共轭对。",
+            "alpha": "执行降阶前的实轴稳定性平移量。"
+          },
+          "returns": "(降阶状态空间系统, 含实际阶次和 W/V 的字典)。",
+          "examples": [
+            "research-reduction"
+          ],
+          "members": {}
+        },
+        "modal_truncation_by_index": {
+          "summary": "按模态分析索引选择特征值并执行 Schur 截断。",
+          "parameters": {
+            "sys": "待处理的连续时间状态空间系统。",
+            "keep_indices": "由原始模态分析得到的保留索引序列。",
+            "alpha": "执行降阶前的实轴稳定性平移量。"
+          },
+          "returns": "(降阶状态空间系统, 含实际阶次和 W/V 的字典)。",
+          "examples": [
+            "research-reduction"
+          ],
+          "members": {}
+        },
+        "modal_truncation_by_dominance": {
+          "summary": "按输入/输出模态增益选择主导模态并保留共轭对。",
+          "parameters": {
+            "sys": "待处理的连续时间状态空间系统。",
+            "order": "目标保留状态阶次；模态选择可能保留完整共轭对。",
+            "alpha": "执行降阶前的实轴稳定性平移量。"
+          },
+          "returns": "(降阶状态空间系统, 含实际阶次和 W/V 的字典)。",
+          "examples": [
+            "research-reduction"
+          ],
+          "members": {}
+        },
+        "conservative_modal_reduction": {
+          "summary": "把二阶系统投影到最低保守模态，使用质量归一化特征向量。",
+          "parameters": {
+            "mass": "二阶系统质量矩阵。",
+            "stiffness": "二阶系统刚度矩阵，求解时使用其对称部分。",
+            "damping": "二阶系统阻尼矩阵。",
+            "mode_count": "希望保留的最低保守模态数。",
+            "gyroscopic": "可选陀螺矩阵。",
+            "input_matrix": "可选二阶系统输入矩阵。"
+          },
+          "returns": "含 Mr/Kr/Cr、可选 Gr/Br、Phi_r 与 eigenvalues 的字典。",
+          "examples": [
+            "research-conservative"
+          ],
+          "members": {}
         }
       }
     },
@@ -193,10 +676,18 @@
           },
           "returns": "不可变 CouplingRuntimeDependencies，可传给 SimulationConfig.dependencies。",
           "raises": [
-            {"type": "TypeError", "when": "recorder 或 observers 不满足对应 runtime protocol。"},
-            {"type": "ValueError", "when": "run_id 或失败策略非法。"}
+            {
+              "type": "TypeError",
+              "when": "recorder 或 observers 不满足对应 runtime protocol。"
+            },
+            {
+              "type": "ValueError",
+              "when": "run_id 或失败策略非法。"
+            }
           ],
-          "examples": ["coupling-dependencies"],
+          "examples": [
+            "coupling-dependencies"
+          ],
           "members": {}
         },
         "PredictorCorrectorOptions": {
@@ -215,10 +706,18 @@
           },
           "returns": "不可变、可比较且可哈希的 PredictorCorrectorOptions，可传给 SimulationConfig.predictor_corrector；只能与 integrator=\"predictor_corrector\" 同时使用。",
           "raises": [
-            {"type": "ValueError", "when": "mode、predictor、relaxation 或 on_nonconvergence 不是允许值；omega 或 omega_bounds 不是有限正数或下界大于上界；rtol、atol 为负或同时为 0；max_iterations < 1 或 iqn_reuse_steps < 0。"},
-            {"type": "TypeError", "when": "数值选项不是实数，或计数选项不是整数。"}
+            {
+              "type": "ValueError",
+              "when": "mode、predictor、relaxation 或 on_nonconvergence 不是允许值；omega 或 omega_bounds 不是有限正数或下界大于上界；rtol、atol 为负或同时为 0；max_iterations < 1 或 iqn_reuse_steps < 0。"
+            },
+            {
+              "type": "TypeError",
+              "when": "数值选项不是实数，或计数选项不是整数。"
+            }
           ],
-          "examples": ["predictor-corrector-options"],
+          "examples": [
+            "predictor-corrector-options"
+          ],
           "members": {
             "to_dict": {
               "summary": "返回描述这些选项的原生元数据映射。",
@@ -239,10 +738,18 @@
           },
           "returns": "不可变、可比较且可哈希的 Ros2Options，可传给 SimulationConfig.ros2；只能与 integrator=\"ros2\" 同时使用。",
           "raises": [
-            {"type": "ValueError", "when": "jacobian_refresh 不是 None、正整数或 \"control_period\"；jacobian_state 不是非空有限向量；差分步长不是有限正数。"},
-            {"type": "TypeError", "when": "差分步长不是实数。"}
+            {
+              "type": "ValueError",
+              "when": "jacobian_refresh 不是 None、正整数或 \"control_period\"；jacobian_state 不是非空有限向量；差分步长不是有限正数。"
+            },
+            {
+              "type": "TypeError",
+              "when": "差分步长不是实数。"
+            }
           ],
-          "examples": ["ros2-options"],
+          "examples": [
+            "ros2-options"
+          ],
           "members": {
             "to_dict": {
               "summary": "返回描述这些选项的原生元数据映射。",
@@ -261,13 +768,30 @@
           },
           "returns": "RossRotor runtime；unit_system 固定为 dimensional。",
           "raises": [
-            {"type": "ValueError", "when": "ROSS 模型的自由度或系统矩阵无法形成支持的 runtime。"}
+            {
+              "type": "ValueError",
+              "when": "ROSS 模型的自由度或系统矩阵无法形成支持的 runtime。"
+            }
           ],
-          "examples": ["ross-rotor"],
+          "examples": [
+            "ross-rotor"
+          ],
           "members": {
-            "dt": {"summary": "读取当前积分时间步；仿真控制周期调整后为调整后的步长。", "parameters": {}, "returns": "float 秒。"},
-            "continuesys": {"summary": "从 ROSS 连续系统构造一阶保持 Ad、Bd0、Bd1 矩阵。", "parameters": {}, "returns": "None；矩阵写入 runtime。"},
-            "discretesys": {"summary": "调用 ROSS 离散化并保存 A、B、C、D。", "parameters": {}, "returns": "None；矩阵写入 runtime。"},
+            "dt": {
+              "summary": "读取当前积分时间步；仿真控制周期调整后为调整后的步长。",
+              "parameters": {},
+              "returns": "float 秒。"
+            },
+            "continuesys": {
+              "summary": "从 ROSS 连续系统构造一阶保持 Ad、Bd0、Bd1 矩阵。",
+              "parameters": {},
+              "returns": "None；矩阵写入 runtime。"
+            },
+            "discretesys": {
+              "summary": "调用 ROSS 离散化并保存 A、B、C、D。",
+              "parameters": {},
+              "returns": "None；矩阵写入 runtime。"
+            },
             "input_force": {
               "summary": "锁存一个全局自由度力向量，供下一次 advance 使用。",
               "parameters": {
@@ -277,7 +801,12 @@
                 "kwargs": "可选 force0，表示连续模型的前一步全局力。"
               },
               "returns": "None；输入进入 latched 生命周期状态。",
-              "raises": [{"type": "TypeError/ValueError/RuntimeError", "when": "时间、力、状态或生命周期无效。"}]
+              "raises": [
+                {
+                  "type": "TypeError/ValueError/RuntimeError",
+                  "when": "时间、力、状态或生命周期无效。"
+                }
+              ]
             },
             "input_force2node": {
               "summary": "把一个或多个节点的 XY 力映射到全局自由度后锁存。",
@@ -289,53 +818,102 @@
                 "kwargs": "可选 force0，按相同节点布局映射前一步力。"
               },
               "returns": "None；全局力被锁存。",
-              "raises": [{"type": "ValueError", "when": "布局不是四/六自由度，或节点、力、时间不合法。"}]
+              "raises": [
+                {
+                  "type": "ValueError",
+                  "when": "布局不是四/六自由度，或节点、力、时间不合法。"
+                }
+              ]
             },
             "input_load": {
               "summary": "锁存一个已经验证的量纲 RotorLoadInput DTO。",
-              "parameters": {"value": "UnitSystem.DIMENSIONAL 的 RotorLoadInput。"},
+              "parameters": {
+                "value": "UnitSystem.DIMENSIONAL 的 RotorLoadInput。"
+              },
               "returns": "None；委托 input_force2node。",
-              "raises": [{"type": "TypeError/ValueError", "when": "DTO 类型或单位制不正确。"}]
+              "raises": [
+                {
+                  "type": "TypeError/ValueError",
+                  "when": "DTO 类型或单位制不正确。"
+                }
+              ]
             },
-            "lifecycle_state": {"summary": "不推进模型地读取统一 runtime 生命周期状态。", "parameters": {}, "returns": "LifecycleState。"},
+            "lifecycle_state": {
+              "summary": "不推进模型地读取统一 runtime 生命周期状态。",
+              "parameters": {},
+              "returns": "LifecycleState。"
+            },
             "advance": {
               "summary": "使用当前锁存力推进恰好一个时间步并提交状态。",
               "parameters": {},
               "returns": "内部状态向量 ndarray。",
-              "raises": [{"type": "RuntimeError", "when": "未锁存新输入或当前生命周期不允许推进。"}]
+              "raises": [
+                {
+                  "type": "RuntimeError",
+                  "when": "未锁存新输入或当前生命周期不允许推进。"
+                }
+              ]
             },
             "current_state": {
               "summary": "读取当前状态，不执行隐藏推进。",
-              "parameters": {"node": "None 返回完整状态；节点索引返回该节点的 uxy 与 uxyt。"},
+              "parameters": {
+                "node": "None 返回完整状态；节点索引返回该节点的 uxy 与 uxyt。"
+              },
               "returns": "完整状态 ndarray，或包含 uxy/uxyt 的映射。",
-              "raises": [{"type": "ValueError/RuntimeError", "when": "节点布局不支持、索引非法或没有可读输出。"}]
+              "raises": [
+                {
+                  "type": "ValueError/RuntimeError",
+                  "when": "节点布局不支持、索引非法或没有可读输出。"
+                }
+              ]
             },
             "output": {
               "summary": "作为 RotorProtocol 输出端口读取已完成状态。",
-              "parameters": {"node": "可选节点选择；语义与 current_state 相同。"},
+              "parameters": {
+                "node": "可选节点选择；语义与 current_state 相同。"
+              },
               "returns": "完整状态 ndarray 或节点状态映射。"
             },
             "dof_layout": {
               "summary": "读取从 ROSS 模型推导的不可变节点自由度布局。",
               "parameters": {},
               "returns": "RotorDofLayout。",
-              "raises": [{"type": "ValueError", "when": "模型不是支持的四/六自由度布局。"}]
+              "raises": [
+                {
+                  "type": "ValueError",
+                  "when": "模型不是支持的四/六自由度布局。"
+                }
+              ]
             },
             "results": {
               "summary": "把已提交时间、状态和输出打包为 ROSS TimeResponseResults。",
               "parameters": {},
               "returns": "ross.TimeResponseResults。",
-              "raises": [{"type": "RuntimeError", "when": "尚无可读输出。"}]
+              "raises": [
+                {
+                  "type": "RuntimeError",
+                  "when": "尚无可读输出。"
+                }
+              ]
             },
             "result_uxy": {
               "summary": "提取指定节点的 XY 位移历史。",
-              "parameters": {"node": "要提取的非负转子节点。"},
+              "parameters": {
+                "node": "要提取的非负转子节点。"
+              },
               "returns": "形状 (sample_count, 2) 的位移 ndarray。",
-              "raises": [{"type": "ValueError/RuntimeError", "when": "布局不支持、节点越界或无输出。"}]
+              "raises": [
+                {
+                  "type": "ValueError/RuntimeError",
+                  "when": "布局不支持、节点越界或无输出。"
+                }
+              ]
             },
             "plot_rotor": {
               "summary": "把关键字参数原样转发到 ross.Rotor.plot_rotor。",
-              "parameters": {"kwargs": "当前 ROSS 版本接受的绘图关键字。"},
+              "parameters": {
+                "kwargs": "当前 ROSS 版本接受的绘图关键字。"
+              },
               "returns": "ROSS 返回的绘图对象。"
             },
             "save": {
@@ -348,7 +926,23 @@
                 "kwargs": "可选 writer 等保存后端参数。"
               },
               "returns": "构建后的 SaveTreeNode/保存结果。",
-              "raises": [{"type": "RuntimeError", "when": "尚无可读输出。"}]
+              "raises": [
+                {
+                  "type": "RuntimeError",
+                  "when": "尚无可读输出。"
+                }
+              ]
+            },
+            "geometry_snapshot": {
+              "summary": "只读取得底层 ROSS 真实节点位置、轴段尺寸、盘质量/惯量及支承位置，不推进、重建或写出模型。",
+              "parameters": {},
+              "returns": "可 JSON 序列化的独立 dict：nodes 与 axial_positions 一一对应，shaft_elements 保留 n_l、n_r、L、idl、odl、idr、odr；disk_elements 保留节点、质量和惯量，并仅在原模型仍保留时返回 width、i_d、o_d；bearing_nodes 和 bearing_elements 描述支承节点。units 指定长度 m、质量 kg、惯量 kg*m^2。返回值可编辑而不影响原模型，不用质量反推未知盘尺寸。",
+              "raises": [
+                {
+                  "type": "ValueError",
+                  "when": "底层模型未发布真实 nodes/nodes_pos、两者数量不匹配或位置含非有限值；不生成等距假坐标。"
+                }
+              ]
             }
           }
         },
@@ -362,26 +956,54 @@
             "beta": "局部 beta 转动索引。"
           },
           "returns": "不可变 RotorDofLayout。",
-          "raises": [{"type": "ValueError", "when": "索引重复、越界或节点自由度少于 4。"}],
-          "examples": ["dof-layout"],
+          "raises": [
+            {
+              "type": "ValueError",
+              "when": "索引重复、越界或节点自由度少于 4。"
+            }
+          ],
+          "examples": [
+            "dof-layout"
+          ],
           "members": {
             "from_dof_per_node": {
               "summary": "创建标准四或六自由度 ROSS 节点布局。",
-              "parameters": {"dof_per_node": "4 或 6。"},
+              "parameters": {
+                "dof_per_node": "4 或 6。"
+              },
               "returns": "RotorDofLayout。",
-              "raises": [{"type": "ValueError", "when": "输入不是 4 或 6。"}]
+              "raises": [
+                {
+                  "type": "ValueError",
+                  "when": "输入不是 4 或 6。"
+                }
+              ]
             },
             "from_ross": {
               "summary": "从 ROSS rotor 的 number_dof 与 shaft-element mapping 推导布局。",
-              "parameters": {"rotor": "暴露 number_dof 和可选 shaft_elements 的 ROSS 兼容对象。"},
+              "parameters": {
+                "rotor": "暴露 number_dof 和可选 shaft_elements 的 ROSS 兼容对象。"
+              },
               "returns": "验证后的 RotorDofLayout。",
-              "raises": [{"type": "TypeError/ValueError", "when": "自由度类型或 shaft mapping 无效。"}]
+              "raises": [
+                {
+                  "type": "TypeError/ValueError",
+                  "when": "自由度类型或 shaft mapping 无效。"
+                }
+              ]
             },
             "local_index": {
               "summary": "查询一个物理方向在节点内的零基索引。",
-              "parameters": {"direction": "x、y、alpha 或 beta。"},
+              "parameters": {
+                "direction": "x、y、alpha 或 beta。"
+              },
               "returns": "int 局部索引。",
-              "raises": [{"type": "ValueError", "when": "direction 不受支持。"}]
+              "raises": [
+                {
+                  "type": "ValueError",
+                  "when": "direction 不受支持。"
+                }
+              ]
             },
             "global_index": {
               "summary": "把节点与物理方向映射为受 total_dof 约束的全局索引。",
@@ -391,7 +1013,12 @@
                 "total_dof": "全局向量宽度上界。"
               },
               "returns": "int 全局索引。",
-              "raises": [{"type": "TypeError/ValueError", "when": "节点类型、方向、范围或 total_dof 边界无效。"}]
+              "raises": [
+                {
+                  "type": "TypeError/ValueError",
+                  "when": "节点类型、方向、范围或 total_dof 边界无效。"
+                }
+              ]
             }
           }
         }
@@ -401,8 +1028,171 @@
       "title": "Surrogate",
       "extra": "surrogate",
       "stability": "advanced",
-      "summary": "创建、检查和加载已部署 ALBNN 模型包。",
+      "summary": "模型包和神经代理高级接口；热记忆 MLP / 热残差 LSTM 属于显式状态的实验性离线推理接口。",
       "symbols": {
+        "ThermalMemoryMLP": {
+          "summary": "在冻结M35基线上加入按秒推进的热记忆修正，并可选学习稳态力修正。四个固定C4坐标分支共享网络，记忆修正在稳态初始化时为零；默认关闭稳态修正以保持旧模型行为。修正和记忆状态保持C4等变；总力保留原M35在零偏心和坐标轴上的象限边界误差，不宣称全域严格等变。该高级接口显式传递状态，尚不接入普通surrogate bearing runtime。",
+          "parameters": {
+            "baseline": "具有12个输入与2个力输出的Net；构造时复制并冻结，不修改调用者的网络。",
+            "input_scaler": "原M35输入顺序的SelectiveMinMaxScaler，范围为[0,1]。",
+            "output_scaler": "原M35的fx、fy输出SelectiveMinMaxScaler。",
+            "hidden_size": "每个C4坐标分支的记忆维数，默认64。",
+            "tau_min_s": "可训练松弛时间的正下界，单位秒。",
+            "tau_max_s": "可训练松弛时间的上界，须大于下界，单位秒。",
+            "validate_domain": "是否检查M35工况范围与固定参数；默认开启。",
+            "static_correction": "是否启用四分支共享的可学习稳态力修正；默认关闭以保持原M35稳态预测。"
+          },
+          "returns": "可微分的ThermalMemoryMLP；输入和力输出均为无量纲量，时间步以秒计。",
+          "raises": [
+            {
+              "type": "TypeError/ValueError",
+              "when": "基线类型、输入输出维度、scaler契约或时间尺度无效。"
+            }
+          ],
+          "examples": [
+            "thermal-memory"
+          ],
+          "members": {
+            "tau_s": {
+              "summary": "读取四个分支共享的可微正松弛时间。",
+              "parameters": {},
+              "returns": "形状[hidden_size]、单位秒的Tensor。"
+            },
+            "train": {
+              "summary": "切换记忆分支训练模式，冻结基线始终保持eval。",
+              "parameters": {
+                "mode": "True为训练模式，False为评估模式。"
+              },
+              "returns": "当前模型自身。"
+            },
+            "initialize": {
+              "summary": "按首工况建立稳态记忆，保留梯度连接。",
+              "parameters": {
+                "x": "形状[B,12]的浮点Tensor，按M35列顺序排列。"
+              },
+              "returns": "调用者持有的[B,4,hidden_size]状态Tensor。",
+              "raises": [
+                {
+                  "type": "TypeError/ValueError",
+                  "when": "输入类型、形状、有限性或采样范围无效。"
+                }
+              ]
+            },
+            "reset": {
+              "summary": "返回指定工况的新稳态记忆，不修改已有状态。",
+              "parameters": {
+                "x": "形状[B,12]的当前工况Tensor。"
+              },
+              "returns": "与initialize相同的新状态。"
+            },
+            "baseline_force": {
+              "summary": "计算原M35及其C4包装的基线力，不推进记忆。",
+              "parameters": {
+                "x": "形状[B,12]的当前无量纲工况Tensor。"
+              },
+              "returns": "形状[B,2]的无量纲fx、fy。"
+            },
+            "steady_force": {
+              "summary": "计算原M35与可选稳态修正之和，不推进记忆；与同一工况重置状态后的力一致。",
+              "parameters": {
+                "x": "形状[B,12]的当前无量纲工况Tensor。"
+              },
+              "returns": "形状[B,2]的无量纲fx、fy；未启用稳态修正时等于baseline_force。"
+            },
+            "predict_step": {
+              "summary": "在一个正时间间隔内保持输入并推进记忆，返回区间末力和新状态；调用者负责提交。",
+              "parameters": {
+                "x": "形状[B,12]的区间输入Tensor。",
+                "dt": "正且有限的秒数，标量或形状[B]。",
+                "state": "形状[B,4,hidden_size]且与模型同设备和类型的有限状态。"
+              },
+              "returns": "二元组(force[B,2], next_state[B,4,hidden_size])，不修改传入状态。",
+              "raises": [
+                {
+                  "type": "TypeError/ValueError",
+                  "when": "输入、状态或正时间步契约无效。"
+                }
+              ]
+            },
+            "predict_sequence": {
+              "summary": "预测完整序列或续接片段；全时段网络计算批量执行，记忆按因果顺序推进。",
+              "parameters": {
+                "x": "形状[B,T,12]的输入历史。",
+                "dt": "标量、[T]或[B,T]的秒数；只有无初始状态时首样本可为零。",
+                "state": "可选[B,4,hidden_size]续接状态；None表示首工况稳态初始化。",
+                "mask": "可选[B,T]布尔有效掩码；无效项只能为末尾填充且dt为零，续接时允许整行填充。"
+              },
+              "returns": "二元组(force[B,T,2], final_state[B,4,hidden_size])。",
+              "raises": [
+                {
+                  "type": "TypeError/ValueError",
+                  "when": "序列、状态、时间步或填充掩码无效。"
+                }
+              ]
+            },
+            "forward": {
+              "summary": "Torch可微训练入口，契约与predict_sequence相同。",
+              "parameters": {
+                "x": "形状[B,T,12]的输入历史。",
+                "dt": "标量、[T]或[B,T]的物理秒数。",
+                "state": "可选显式续接状态。",
+                "mask": "可选末尾填充掩码。"
+              },
+              "returns": "序列无量纲力与末状态。"
+            },
+            "from_baseline_package": {
+              "summary": "从经过摘要验证的无pickle基线包构建热记忆模型。",
+              "parameters": {
+                "path": "含albnn_mlp的v0.4基线包目录。",
+                "kwargs": "转交构造函数的记忆维度、时间尺度、域检查和可选稳态修正选项。"
+              },
+              "returns": "冻结基线并完成记忆分支初始化的ThermalMemoryMLP。",
+              "raises": [
+                {
+                  "type": "FileNotFoundError/ValueError",
+                  "when": "模型包缺失、摘要不匹配或基线类型不受支持。"
+                }
+              ]
+            }
+          }
+        },
+        "save_thermal_memory_package": {
+          "summary": "保存自包含的热记忆模型，使用NPZ scaler、安全Torch权重及SHA-256摘要。",
+          "parameters": {
+            "model": "待保存的ThermalMemoryMLP。",
+            "path": "不存在或为空的目标目录。",
+            "metadata": "可选审计metadata，不得覆盖模型类型、输入输出、状态及时间单位契约。"
+          },
+          "returns": "校验完成的ModelPackage。",
+          "raises": [
+            {
+              "type": "FileExistsError/ValueError",
+              "when": "目标非空或metadata与固定契约冲突。"
+            }
+          ],
+          "examples": [
+            "save-thermal-memory"
+          ],
+          "members": {}
+        },
+        "load_thermal_memory_package": {
+          "summary": "使用独立模型类型加载热记忆包，不改变普通albnn_mlp加载器的契约。",
+          "parameters": {
+            "path": "已保存的热记忆模型包目录。",
+            "device": "目标Torch设备，默认cpu。"
+          },
+          "returns": "处于eval模式的ThermalMemoryMLP；不含任何轨迹的活动状态。",
+          "raises": [
+            {
+              "type": "FileNotFoundError/ValueError",
+              "when": "模型包缺失、摘要无效、类型或状态契约不匹配、权重非有限。"
+            }
+          ],
+          "examples": [
+            "load-thermal-memory"
+          ],
+          "members": {}
+        },
         "create_model_package": {
           "summary": "从可信 checkpoint、NPZ scaler 和 metadata 创建固定角色且带摘要的 0.4 package。",
           "parameters": {
@@ -414,11 +1204,22 @@
           },
           "returns": "完成再次校验的 ModelPackage。",
           "raises": [
-            {"type": "FileExistsError", "when": "目标目录非空。"},
-            {"type": "FileNotFoundError", "when": "checkpoint 不存在。"},
-            {"type": "ValueError", "when": "metadata schema 冲突或 scaler 不能按安全格式保存。"}
+            {
+              "type": "FileExistsError",
+              "when": "目标目录非空。"
+            },
+            {
+              "type": "FileNotFoundError",
+              "when": "checkpoint 不存在。"
+            },
+            {
+              "type": "ValueError",
+              "when": "metadata schema 冲突或 scaler 不能按安全格式保存。"
+            }
           ],
-          "examples": ["create-package"],
+          "examples": [
+            "create-package"
+          ],
           "members": {}
         },
         "load_albnn_package": {
@@ -432,22 +1233,154 @@
           },
           "returns": "可交给 surrogate bearing runtime 的已初始化 ALBNN 对象；symmetry 解析为 C4 时返回 ALBNNC4Canonical。",
           "raises": [
-            {"type": "FileNotFoundError", "when": "package 或 artifact 缺失。"},
-            {"type": "ValueError", "when": "摘要、schema、model_type、checkpoint、scaler 或 inference_symmetry 声明无效；C4 遇到随旋转变化的派生输入列；symmetry=\"package\" 遇到未声明的第一象限训练包。"},
-            {"type": "ImportError", "when": "未安装 surrogate extra（含 Torch）。"}
+            {
+              "type": "FileNotFoundError",
+              "when": "package 或 artifact 缺失。"
+            },
+            {
+              "type": "ValueError",
+              "when": "摘要、schema、model_type、checkpoint、scaler 或 inference_symmetry 声明无效；C4 遇到随旋转变化的派生输入列；symmetry=\"package\" 遇到未声明的第一象限训练包。"
+            },
+            {
+              "type": "ImportError",
+              "when": "未安装 surrogate extra（含 Torch）。"
+            }
           ],
-          "examples": ["load-package"],
+          "examples": [
+            "load-package"
+          ],
           "members": {}
         },
         "open_model_package": {
           "summary": "不加载网络地校验 package schema、精确 artifact 角色、路径、metadata 和 SHA-256。",
-          "parameters": {"path": "包含 manifest.json 的 package 目录。"},
+          "parameters": {
+            "path": "包含 manifest.json 的 package 目录。"
+          },
           "returns": "解析为绝对路径并带已验证 manifest 的 ModelPackage。",
           "raises": [
-            {"type": "FileNotFoundError", "when": "manifest 或任一 artifact 不存在。"},
-            {"type": "ValueError", "when": "角色、文件名、schema、metadata 或摘要不匹配。"}
+            {
+              "type": "FileNotFoundError",
+              "when": "manifest 或任一 artifact 不存在。"
+            },
+            {
+              "type": "ValueError",
+              "when": "角色、文件名、schema、metadata 或摘要不匹配。"
+            }
           ],
-          "examples": ["open-package"],
+          "examples": [
+            "open-package"
+          ],
+          "members": {}
+        },
+        "ThermalResidualLSTM": {
+          "summary": "冻结 M35 基线外的实验性因果力残差 LSTM，显式携带四个 C4 分支的 h/c 状态。",
+          "parameters": {
+            "baseline": "冻结的 ThermalMemoryMLP M35 基线适配器。",
+            "hidden_size": "每个 C4 分支的 LSTM 隐状态宽度。",
+            "variant": "lstm_dt 或 tlstm_dt；后者带显式时间折扣。",
+            "time_reference_s": "时间输入归一化参考值，单位秒。",
+            "residual_scale": "正的、各方向一致的力残差缩放量。"
+          },
+          "returns": "Torch 模型；输入为现有 12 列无量纲约定，时间为秒，结构不保证时间细分不变性。",
+          "examples": [
+            "research-lstm"
+          ],
+          "members": {
+            "train": {
+              "summary": "切换残差支路训练模式，保留冻结基线的 eval 状态。",
+              "parameters": {
+                "mode": "Torch 训练标志；基线始终保持 eval。"
+              },
+              "returns": "当前 Torch 模型。"
+            },
+            "configuration": {
+              "summary": "读取模型结构、时间参考与缩放重建配置。",
+              "parameters": {},
+              "returns": "不包含权重或轨迹状态的普通字典。"
+            },
+            "training_contract": {
+              "summary": "计算冻结基线与非参数结构选择的指纹。",
+              "parameters": {},
+              "returns": "包含模型类型、schema、基线摘要和初始化约定的字典。"
+            },
+            "initialize": {
+              "summary": "根据首个平衡输入建立显式 h/c 状态。",
+              "parameters": {
+                "x": "原始无量纲输入张量，单步 [B,12] 或序列 [B,T,12]。"
+              },
+              "returns": "[B,4,2,H] 新状态张量。"
+            },
+            "reset": {
+              "summary": "从指定平衡输入建立独立新轨迹状态。",
+              "parameters": {
+                "x": "原始无量纲输入张量，单步 [B,12] 或序列 [B,T,12]。"
+              },
+              "returns": "新状态；不会修改旧状态。"
+            },
+            "baseline_force": {
+              "summary": "计算未加残差的原始 M35 基线力。",
+              "parameters": {
+                "x": "原始无量纲输入张量，单步 [B,12] 或序列 [B,T,12]。"
+              },
+              "returns": "[B,2] 无量纲力张量。"
+            },
+            "reset_force": {
+              "summary": "对每个输入单独使用初始化器，消除历史以用于消融。",
+              "parameters": {
+                "x": "原始无量纲输入张量，单步 [B,12] 或序列 [B,T,12]。"
+              },
+              "returns": "无跨样本记忆的残差力，不等价于物理热惯性关闭。"
+            },
+            "predict_sequence": {
+              "summary": "按实际物理时间推进序列，显式返回最终 h/c 状态。",
+              "parameters": {
+                "x": "原始无量纲输入张量，单步 [B,12] 或序列 [B,T,12]。",
+                "dt": "采样或推进时间，单位为秒；必须与调用的实际时间间隔一致。",
+                "state": "调用者提供的 [B,4,2,H] 状态；省略时使用首样本初始化。",
+                "mask": "可选布尔 [B,T] 有效样本标记；仅允许尾部补齐，补齐 dt 为零。"
+              },
+              "returns": "([B,T,2] 力历史, [B,4,2,H] 最终状态)。"
+            },
+            "predict_step": {
+              "summary": "推进一个正的物理时间间隔。",
+              "parameters": {
+                "x": "原始无量纲输入张量，单步 [B,12] 或序列 [B,T,12]。",
+                "dt": "采样或推进时间，单位为秒；必须与调用的实际时间间隔一致。",
+                "state": "调用者提供的 [B,4,2,H] 状态；省略时使用首样本初始化。"
+              },
+              "returns": "([B,2] 力, [B,4,2,H] 新状态)。"
+            },
+            "forward": {
+              "summary": "调用与 predict_sequence 一致的可微序列路径。",
+              "parameters": {
+                "x": "原始无量纲输入张量，单步 [B,12] 或序列 [B,T,12]。",
+                "dt": "采样或推进时间，单位为秒；必须与调用的实际时间间隔一致。",
+                "state": "调用者提供的 [B,4,2,H] 状态；省略时使用首样本初始化。",
+                "mask": "可选布尔 [B,T] 有效样本标记；仅允许尾部补齐，补齐 dt 为零。"
+              },
+              "returns": "力历史及最终显式状态。"
+            },
+            "from_baseline_package": {
+              "summary": "从摘要校验的 M35 原始包构建新残差结构。",
+              "parameters": {
+                "path": "模型包目录或相应资源路径。",
+                "validate_domain": "是否沿用基线输入域校验。",
+                "kwargs": "额外构造参数；线性包装器可用 x0，LSTM 构造支持 hidden_size 等。"
+              },
+              "returns": "基线被冻结的 ThermalResidualLSTM；该入口不加载已训练残差权重。"
+            }
+          }
+        },
+        "load_thermal_residual_lstm_package": {
+          "summary": "校验摘要、模型类型和状态契约，以 weights_only 方式恢复热残差 LSTM。",
+          "parameters": {
+            "path": "模型包目录或相应资源路径。",
+            "device": "装载权重的 Torch 设备，默认 cpu。"
+          },
+          "returns": "处于 eval 模式且没有持久轨迹状态的 ThermalResidualLSTM。",
+          "examples": [
+            "research-lstm"
+          ],
           "members": {}
         }
       }

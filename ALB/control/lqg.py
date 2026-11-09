@@ -120,14 +120,20 @@ class ALBLQGController(BaseSimpleModel):
     # Configuration helpers.
 
     def add_bearing(self, valve, K, C, dxv, act_node, sensor_node):
-        """Register one active bearing channel with valve and local dynamics."""
+        """Register one active bearing channel with valve and local dynamics.
+
+        K and C are 2x2 local coefficients; dxv contains two spool-force gains.
+        """
         self._bearings.append(
             _BearingContent(valve, K, C, dxv, act_node, sensor_node)
         )
         return self
 
     def add_unbalance_node(self, node):
-        """Register a rotor node used as disturbance input in the plant model."""
+        """Register a rotor node used as disturbance input in the plant model.
+
+        The node contributes two force channels to the optional ESO disturbance model.
+        """
         self.unbalance_nodes.append(node)
         return self
 
@@ -318,8 +324,9 @@ class ALBLQGController(BaseSimpleModel):
         ctrl_reduce_kwargs=None,
         plot_bode=False,
     ):
-        """
-        Design LQG/ESO controller and optionally reduce/discretize it.
+        """Design LQG/ESO controller and optionally reduce/discretize it.
+
+        Physical Q/Qn matrices are projected before LQR/LQE synthesis and Tustin discretization.
         """
         if not getattr(self, "is_plant_built", False):
             raise RuntimeError(
@@ -703,7 +710,10 @@ class ALBLQGController(BaseSimpleModel):
         self._init_runtime_state()
 
     def input(self, t, y_disp):
-        """Validate and latch one measurement without advancing the observer."""
+        """Validate and latch one measurement without advancing the observer.
+
+        Time must increase strictly; the measurement contains one x/y pair per sensor bearing.
+        """
 
         self._lifecycle.require_input_slot()
         if self.active_ctrl_sys_d is None:
@@ -721,7 +731,10 @@ class ALBLQGController(BaseSimpleModel):
         self._lifecycle.latch()
 
     def evaluate(self):
-        """Compute one command and propagate the observer exactly once."""
+        """Compute one command and propagate the observer exactly once.
+
+        Publishes the protected actuator command and appends one committed history sample.
+        """
 
         with self._lifecycle.evaluation():
             Ad = self.active_ctrl_sys_d.A
@@ -752,14 +765,20 @@ class ALBLQGController(BaseSimpleModel):
         return self.output()
 
     def output(self):
-        """Read the completed command without advancing observer state."""
+        """Read the completed command without advancing observer state.
+
+        Returns a detached vector; reading never commits another controller step.
+        """
 
         self._lifecycle.require_output()
         assert self._last_output is not None
         return self._last_output.copy()
 
     def step(self, t, y_disp):
-        """Compose input, evaluation, and read-only output for one local step."""
+        """Compose input, evaluation, and read-only output for one local step.
+
+        Returns one limited actuator vector after consuming the supplied displacement sample.
+        """
 
         self.input(t, y_disp)
         self.evaluate()
@@ -767,7 +786,10 @@ class ALBLQGController(BaseSimpleModel):
 
     @property
     def lifecycle_state(self):
-        """Return the current strict runtime state."""
+        """Return the current strict runtime state.
+
+        The value describes input readiness and availability of the completed output.
+        """
 
         return self._lifecycle.state
 
@@ -813,14 +835,25 @@ class ALBLQGController(BaseSimpleModel):
         return res
 
     def calc_error(self, *args, **kwargs):
+        """Return the historical constant-zero error indicator.
+
+        This placeholder does not calculate a tracking error or convergence metric.
+        """
         return 0
 
     def save(self, tofile=True, path=None, name=None, *args, **kwargs):
+        """Retain the historical no-op persistence hook.
+
+        Use get_history() and the application artifact writer to persist controller results.
+        """
         pass
 
     # Analysis helpers.
     def print_open_loop_modes(self):
-        """Print modal information of the nominal open-loop plant matrix."""
+        """Print modal information of the nominal open-loop plant matrix.
+
+        Requires an assembled plant; this legacy presentation helper is not used by the workbench.
+        """
         if self.A_nom is None:
             raise RuntimeError(
                 "Please call build_plant() before printing open-loop modes."
@@ -840,7 +873,10 @@ class ALBLQGController(BaseSimpleModel):
         )
 
     def summary(self):
-        """Print a compact summary of the built controller configuration."""
+        """Print a compact summary of the built controller configuration.
+
+        Prints the current plant/controller order, sampling time and output protection bounds.
+        """
         if not self.is_built:
             print("Controller is not built yet; please call build() first.")
             return

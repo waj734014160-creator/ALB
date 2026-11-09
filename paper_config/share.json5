@@ -86,13 +86,8 @@
         relax: 0.5,
         miu_update: "log",
         miu_update_max_ratio: 1.2,
-        heat_partition_steps: [
-            0.2,
-            0.4,
-            0.6,
-            0.8,
-            0.9,
-        ],
+        // Null solves the target heat_partition directly; a sequence enables continuation.
+        heat_partition_steps: null,
         iter_method: "direct",
         tol: 0.0001,
         max_iter: 60,

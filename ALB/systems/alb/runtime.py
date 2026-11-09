@@ -314,6 +314,9 @@ class ALB:
             sv = self._servovalves
         for num, servovalve in enumerate(sv):
             run_valve_step(servovalve, self._t, self._uv[num])
+        if getattr(self, "_output_capture_fields", ()):
+            self._captured_command = np.clip(np.asarray(self._uv, dtype=float), -1.0, 1.0).copy()
+            self._captured_spool = np.asarray([valve.xv for valve in sv], dtype=float)
         forces = []
         frictions = []
         for pad in self._pads:
@@ -898,6 +901,9 @@ class NodimALB(ALB):
             sv = self._servovalves
         for num, servovalve in enumerate(sv):
             run_valve_step(servovalve, self._t, self._uv[num])
+        if getattr(self, "_output_capture_fields", ()):
+            self._captured_command = np.clip(np.asarray(self._uv, dtype=float), -1.0, 1.0).copy()
+            self._captured_spool = np.asarray([valve.xv for valve in sv], dtype=float)
         forces = []
         frictions = []
         for pad in self._pads:

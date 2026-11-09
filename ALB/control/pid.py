@@ -72,6 +72,7 @@ class PID(BaseSimpleModel):
             ]
         )
         self.uf = pid_config.uf
+        self.reference_position = pid_config.reference_position.copy()
         self.ki_intergral = 0
         self.kp_calc = 0
         self.ki_calc = 0
@@ -137,12 +138,12 @@ class PID(BaseSimpleModel):
         """
         Provides input to the PID controller.
         :param t: The current time.
-        :param error: The error signal.
+        :param error: Two-axis controller input, before reference subtraction.
         """
         self._lifecycle.require_input_slot()
         time = finite_real_scalar(t, "controller time")
         inp = finite_real_vector(error, "controller error", 2)
-        projected_error = self._sensor(inp)
+        projected_error = self._sensor(inp - self.reference_position)
         bounded_error = limit_signal(projected_error)
         self.inp = inp
         if self._committed_error is None:

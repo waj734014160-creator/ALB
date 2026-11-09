@@ -21,6 +21,11 @@ mixed-film runtime 直接使用量纲或无量纲 `FilmSystem` 的数值实现�
 重复转发 `solve()`、`calc_capacity()`、`save()` 等原生方法。量纲、带节流器
 量纲和无量纲三条路径由冻结数值参考逐元素检查。
 
+正反轨迹的 K/C 频域识别共用 `ALB/core/numerics/identification.py` 中的纯数值
+实现。`dynamics.identification.recognize_kc` 保留既有入口；热记忆训练审计直接
+依赖该核心模块，不跨层导入 `dynamics`。FFT归一化、最近频点选择、矩阵求逆及
+阻尼换算沿用原数值流程；分层门禁仍禁止 `surrogate → dynamics`。
+
 ## 用户 facade
 
 ```text
@@ -107,6 +112,15 @@ include 按声明顺序深度合并 mapping；数组和标量整体替换；显�
 资源路径始终相对最外层可运行文档解析。`BearingConfig` 只保存不可变快照；
 override/sweep 不原地修改，且必须重新完成 schema 与跨字段校验。
 
+`get_configuration_schema(kind)` 从同一份 `_config_fields.py` 返回可独立编辑的
+JSON 字段说明，包含类型、单位、适用范围、默认值、候选值和约束；
+`has_default` 区分没有默认值与显式 null。编辑器不另建第二套物理字段定义。
+`read_configuration_document(path)` 只读展开 bearing/simulation 文档及 include，
+保留请求的 spec，不构造数值模型或触发控制周期步长调整。返回的绝对 `source`
+和 `resource_root` 是编辑器元数据，导出原生文档时必须去除；完整语义校验仍由
+正式配置构造器负责。输出采集策略和停止回调属于程序化执行选项，不新增原生
+JSON5 物理配置字段，也不允许在配置中反序列化回调。
+
 ## 组合与提交
 
 转子轴承仿真只接收构造期固定的 `BearingMount` 元组。每个 mount 固定
@@ -130,6 +144,13 @@ preflight → mutable execute → immutable candidate
 使用同一事务边界。simulation 对象是一次性会话，成功或失败后第二次
 `run()` 都会明确拒绝；新会话必须构建新对象。
 
+`RotorBearingSimulation.run(cancellation_requested=...)` 在初始化前和完整物理步
+之间检查无参数布尔回调。静平衡、轨迹、动态系数和谐波分析在完整评估边界检查；
+谐波频域线性求解一旦开始，作为一个不可截断单元完成。停止请求使用独立的
+`OperationCancelled`，部分结果只保留已经完成的物理步、轨迹样本或平衡评估。
+动态系数在反向轨迹中停止时可以保留完整正向和部分反向结果，不产生尚未识别
+完成的 K/C。取消不改变物理提交原子性，仿真仍为一次性对象。
+
 ## 结果与副作用
 
 `BearingResult`、`AnalysisResult` 和 `SimulationResult` 的数组只读。结果的
@@ -142,6 +163,47 @@ preflight → mutable execute → immutable candidate
 各瓦场保存在 `pad_pressure` 和 `pad_film_thickness`，避免构造没有物理意义的
 合成压力场。字段含义、单位和配置缺省值见
 `docs/api/bearing_config_reference.md`。
+
+### Workbench 可选采集与几何快照
+
+`OutputCapturePolicy` 通过 `build_bearing(config, output_capture=policy)` 或
+`SimulationConfig(output_capture=policy)` 显式开启；默认 `None` 不安装采集器，
+保持既有数值路径和结果键。`Bearing.output_capture` 为只读属性，`reset()` 及
+独立分析沿用同一策略，不修改物理配置。
+
+| 策略或结果 | 实际契约 |
+| --- | --- |
+| `fields` | 非空、不重复的字段元组，可选 `pressure`、`film_thickness`、`temperature`、`viscosity`、`control_command`、`spool`、`thermal_t_eff`；默认全选 |
+| `field_downsample` | `None` 默认只保留结束或取消安全边界的最终场；正整数还保留索引可整除的已提交场快照；单点 `calculate()` 总是返回所选场 |
+| `telemetry_downsample` | 独立正整数间隔，默认1；最终安全状态也保留，不以试算次数作为时程索引 |
+| 单轴承与分析 | `BearingResult.details.values['captured']` 保存单次快照；分析在自己的结果中保留对应场或带样本索引的采集映射 |
+| 仿真 | `SimulationResult.captured` 为不可变 `ResultBundle` 元组，metadata 含 `step_index`、`time`、`final`；values 以 `mounts/mount_0` 等路径保存各挂载的 `pads`、`telemetry` 和 `unavailable` |
+| 持久化 | `as_bundle()` 将非空 captured 转为 `step_00000000` 等索引映射，`write()` 保存数组资产；默认空元组不增加结果键 |
+
+场快照随每块瓦保存 `values`、`coordinates`、`cells`、`unit`、
+`coordinate_units` 和 `location='node'`。压力与膜厚使用求解器的真实节点及
+单元连接；量纲值为 Pa/m，无量纲值为 `p/ps`、`h/c`，其原生坐标单位为
+`rad` 和 `2z/L`。温度使用独立热网格，值为 degC，坐标为 m/m；黏度为 Pa*s，
+附着于其原生液膜节点。连接保留原生局部自由度顺序，不保证是绘图多边形的
+边界绕序；高阶中间节点不能丢弃，也不能把不同瓦拼成假定的均匀矩形网格。
+
+控制指令和阀芯只来自真实已提交状态；试算缓存随 checkpoint 回退，ROS2 在
+接受状态时先冻结场，后续 Jacobian 探测不会覆盖已提交快照。有效温度仅读取
+运行时已发布且有限的 `thermal_t_eff` 或 `t_eff`，未发布时省略。遥测的
+`units` 映射逐通道注明单位：控制指令/阀芯为 normalized，有效温度为 degC；
+兼容 `unit` 在混合单位时为 mixed。缺失能力在 `unavailable` 说明，不补零或
+触发额外求解。只读数组均与运行时分离，读取快照不推进控制器、阀或求解器。
+
+采集快照保存在内存，与 `HistoryPolicy` 独立；普通历史的 ring_buffer 容量、
+downsample 或 disk_stream 不会自动限制或流式保存 captured。长任务应显式
+减少所选字段或降低采样频率，并在完成/取消后通过结果写盘。
+
+`RossRotor.geometry_snapshot()` 返回独立、可 JSON 序列化的真实节点位置、轴段
+端点及直径、已知盘质量/惯量和支承节点。长度为 m、质量为 kg、惯量为 kg*m^2。
+缺失真实坐标时报错，ROSS 未保留的盘尺寸直接省略，不从质量反推绘图尺寸。
+读取既不重建系统矩阵，也不推进或写盘；`rotor0()` 从 Excel 装配时也不再保存
+材料文件。接口签名和字段说明见[根 API](api/public_api_reference.md)与
+[Dynamics 参考](api/namespaces/dynamics.md)。
 
 ## 研究扩展
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Mapping, cast
@@ -255,6 +255,11 @@ class SimulationResult:
     ring-buffer and downsampling policies may reduce ``samples``. Disk-streamed
     fields are empty in memory and ``metadata['history_path']`` identifies the
     persisted history.
+
+    ``captured`` contains optional immutable field/telemetry bundles from
+    accepted steps. Each bundle has ``step_index`` and ``time`` metadata and a
+    mount-indexed values mapping. It is empty when output capture is disabled.
+    Its sampling policy is independent of the standard rotor history arrays.
     """
 
     time: FloatArray
@@ -266,8 +271,13 @@ class SimulationResult:
         residual=0.0,
         converged=True,
     )
+    captured: tuple[ResultBundle, ...] = field(default=(), kw_only=True)
 
     def __post_init__(self) -> None:
+        captured = tuple(self.captured)
+        if any(not isinstance(item, ResultBundle) for item in captured):
+            raise TypeError("captured must contain ResultBundle snapshots")
+        object.__setattr__(self, "captured", captured)
         time = _readonly_array(self.time)
         if time.ndim != 1:
             raise ValueError("time must be one-dimensional")
@@ -316,6 +326,11 @@ class SimulationResult:
                 "rotor_displacement": self.rotor_displacement,
                 "rotor_velocity": self.rotor_velocity,
                 "bearing_force": self.bearing_force,
+                **({"captured": {
+                    f"step_{int(item.metadata['step_index']):08d}": {
+                        "values": item.values, "metadata": item.metadata,
+                    } for item in self.captured
+                }} if self.captured else {}),
             },
             {
                 **dict(self.metadata),

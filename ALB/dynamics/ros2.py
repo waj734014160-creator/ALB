@@ -393,6 +393,7 @@ class _BindingForceModel:
             )
         self.command = np.zeros(len(self.channels))
         self.held_spool: FloatArray | None = None
+        self.accepted_capture: Any = None
         self.torch_force = getattr(bearing, "torch_force", None)
 
     # -- unit conversion ---------------------------------------------------
@@ -888,6 +889,15 @@ class Ros2CouplingIntegrator:
                     model.held_spool = np.asarray(
                         provider.output().spool, dtype=float
                     ).copy()
+            capture = getattr(model.bearing, "_capture_accepted_state", None)
+            if callable(capture):
+                # Preserve accepted fields before Jacobian probes overwrite
+                # scratch buffers. Only the owner's post-commit event publishes
+                # this detached value; stages and failed steps emit nothing.
+                telemetry = ({"control_command": model.command.copy(),
+                              "spool": model.spool(state[part])}
+                             if model.kind == "actuated" else {})
+                model.accepted_capture = capture(telemetry)
         bearing_forces = np.vstack(forces)
         self.rhs_evaluations += 1
         self._rhs_cache = self._assemble(state, bearing_forces, load_vector)

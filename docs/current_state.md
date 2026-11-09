@@ -2,6 +2,48 @@
 
 参考来源：当前 Git 工作树、`pyproject.toml`、源码、版本验收报告和本次文档检查。
 
+## 2026-11-06 Workbench 包级接口交付
+
+本节记录当前未提交工作树为 Windows 桌面工作台增加的包级支持；下方原有
+2026-10-21 快照和训练分层修复记录按历史原文保留。工作台位于
+`../TOOL/ALB_GUI_WORKBENCH/`，通过 import 使用本包，不复制 `ALB/` 数值实现。
+包版本和原生 JSON5 schema 未因本次界面支持而变更，既有热记忆研究文件保留。
+
+- 根 API 新增 `get_configuration_schema()` 和 `read_configuration_document()`，
+  向编辑器提供标准字段定义和展开后的请求配置，不物化转子或调整请求步长。
+- `build_bearing(..., output_capture=...)`、`SimulationConfig.output_capture`
+  和 `OutputCapturePolicy` 提供默认关闭的真实网格场与已提交遥测。
+  `SimulationResult.captured` 独立于普通历史；场采样和遥测采样分别设置，
+  默认仅保留最终场、逐步保留控制指令、阀芯及已发布的有效温度。
+- 仿真及长分析入口支持 `cancellation_requested`；在完整步或评估边界以
+  `OperationCancelled.partial_result` 保留已完成结果，不发布未提交试算。
+- `ALB.dynamics.RossRotor.geometry_snapshot()` 只读提供真实轴向位置和可用
+  单元尺寸，未知盘尺寸省略。Excel 转子工厂不再向当前目录保存材料文件。
+- LQG、重复控制和热记忆 MLP/LSTM 通过领域 namespace 提供独立研究接口；
+  本次工作台范围不含采样训练，也不把这些研究模块接入完整转子闭环。
+
+本轮包级机器记录为
+[`outputs/gui_workbench_acceptance/core_checks.json`](../outputs/gui_workbench_acceptance/core_checks.json)，
+其中保存实际命令、环境版本、源文件哈希及基线证据。采集/取消测试20项、
+编辑器 schema 测试5项、根 API 文档及生成器测试11项、真实转子几何/既有
+生命周期/频率单位测试25项、namespace 文档测试4项均通过；定向严格 mypy
+检查6个 API 源文件通过。较早的 API 边界及积分器组合分别为77项、152项通过，
+这些组合存在重叠，不合计为独立测试总数，也不代表本轮全量仓库验收。
+
+数值相容性使用同一 `E:/Anaconda2023/envs/ALB/python.exe`，将当前默认关闭
+采集的12个 ROS2/预测-校正参考案例，与隔离导出的 HEAD
+`2ed26780f74f19e8506557af91613804193bcd09` 对照：60个数组逐元素精确相等，
+结果元数据也相等。原始基线和本轮数组保存在同一验收目录。
+已提交历史 frozen 参考在当前 Windows/数值库环境仍有12个案例未通过逐位
+比较；同环境 HEAD 对照表明这些差异并非本次默认路径改动引入，属于历史
+参考与当前环境之间的数值差异。失败及逐数组差值如实留在机器报告中，
+`refs/`、比较容差和发布验收结论均未调整。
+
+根 API 与三个领域 namespace 的生成参考已通过 `--check`。完整字段、采样、
+单位、取消与内存边界见[接口架构](interface_architecture.md)及
+[根 API 参考](api/public_api_reference.md)；界面交互、批量扫描和研究页的
+工作台侧验收由该项目的 `outputs/qa/` 记录。
+
 ## 当前快照
 
 最近本地核对: 2026-10-21。已将独立工作树验证完成的 0.4.7 合并回当前 `G:/ALB_PROJECTS/ALB_MAIN`，并恢复该工作区原有未提交修改。范围为可选预测-校正耦合积分器、轴承存档/回退协议、全量测试及本地真实模型。本文区分当前工作树、历史发布和局部验证。
@@ -9,14 +51,14 @@
 | 项目 | 当前事实 |
 | --- | --- |
 | 开发分支 | 保留当前分支名 `codex/alb-0.4.5`；已快进合并 `codex/alb-0.4.7-validation` 的 `569dc34` |
-| 当前 HEAD | 以 `git rev-parse HEAD` 为准；已验证的 0.4.7 代码基线为 `569dc34`，其后仅补充合并验证记录；旧版对照基线为 `51cce0b` |
+| 当前 HEAD | 以 `git rev-parse HEAD` 为准；已合并的 0.4.7 代码基线为 `569dc34`，`2ed2678` 补充合并记录；训练审计分层修复保留为未提交修改；旧版对照基线为 `51cce0b` |
 | 包版本 | `re-alb 0.4.7`，导入名 `ALB`，最低 Python 3.10 |
 | 配置与模型包格式 | JSON5 schema 和 surrogate package 仍为 `0.4.0` |
 | 发布边界 | 最新已有固定候选正式验收的版本为 `v0.4.2`；0.4.3 至 0.4.7 仍属开发边界 |
-| 工作树 | `G:/ALB_PROJECTS/ALB_MAIN`；合并前重新登记的22个修改/新增文件均保留为未提交，其中20个逐字节一致，2个合并文档元数据及导出计数 |
+| 工作树 | `G:/ALB_PROJECTS/ALB_MAIN`；22个既有修改/新增文件仍未提交；本轮仅修改训练模块一行导入，其余21个与本轮备份逐字节一致 |
 
 0.4.7 的本地数值、类型、文档及真实模型结果见
-[交付报告](alb_0_4_7_predictor_corrector_report.md) 第5～7节和
+[交付报告](alb_0_4_7_predictor_corrector_report.md) 第5～8节和
 `docs/migrations/0.4.7_local_validation.json`。M42 三档共168,000步无界面不收敛；
 独立验证工作树的全量pytest为949项通过、13项跳过、零失败，另有10个子测试通过。
 完整四瓦瞬态热模型与两种显式记忆代理的回退及转子短跑通过。
@@ -24,12 +66,21 @@ hb34 两档各保留1个不收敛步，属于已记录的模型适用边界。
 13项外部旧版 VALIDATION 测试沿用既有跳过规则，覆盖层 mypy 保留366条旧诊断；
 严格层为0条。上述覆盖层计数对应独立验证工作树；当前工作区含额外的未提交代理模块。未据此更新正式发布验收或旧 mypy 发布基线。
 
-合并后包含原有未提交文件的全量pytest为1068项通过、1项失败、13项跳过，
+初次合并后、训练审计分层修复前，全量pytest为1068项通过、1项失败、13项跳过，
 另有10个子测试通过。唯一失败为原有训练模块从 `surrogate` 跨层导入
 `dynamics.identification`；用合并前代码及原始文件副本复测确认该问题已存在，
 源码及门禁规则均未改。合并后严格层mypy、文档检查和M42/两种记忆模型复测通过；
 M42前400步与已验收轨迹逐点相同。完整记录见
 `docs/migrations/0.4.7_workspace_merge_verification.json`。
+
+2026-10-21按用户要求修复该跨层依赖：正反轨迹K/C识别的纯数值实现移至
+`ALB.core.numerics.identification`，原 `dynamics` 入口保留，训练模块只改一行导入。
+旧分层规则保持原样；两入口在12组冻结工况下的H/K/C均逐元素完全一致。
+本轮代码、测试和说明均保持未提交，原有修改的字节备份位于
+`outputs/alb_0_4_7_layer_fix_20261021/`。
+最终全量pytest为 **1075项通过、13项既有跳过、零失败，另有10个子测试通过**，
+耗时526.89秒。严格层mypy零诊断，4项生成文档检查及严格构建通过。
+机器记录见 `docs/migrations/0.4.7_training_import_fix_verification.json`。
 
 2026-09-06 完成文档与代理规则维护；该次文档检查不代表当前未提交数值实现已完成验收。
 

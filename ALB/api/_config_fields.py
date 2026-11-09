@@ -808,7 +808,9 @@ CONTROL_FIELDS: dict[str, ConfigField] = {
         value_type="object or null", default=None, applicability=("pid",),
     ),
     "frequency_hz": _field(
-        "Hz", "Controller update/reference frequency.", value_type="number",
+        "Hz", "Gain-normalization reference frequency; kd is divided by "
+        "2*pi*f and ki is multiplied by 2*pi*f. Sampling is set by "
+        "control_period or time_step.", value_type="number",
         default_description="50.0 for pid; 5.0 for fuzzy_pid",
         applicability=("pid", "fuzzy_pid"),
     ),
@@ -828,6 +830,15 @@ CONTROL_FIELDS: dict[str, ConfigField] = {
         "deg", "Two sensor directions used by PID/fuzzy PID.",
         value_type="array[number, 2]", default=(45.0, 135.0),
         applicability=("pid", "fuzzy_pid"),
+    ),
+    "reference_position": _field(
+        "controller input units",
+        "Fixed two-axis PID reference subtracted before sensor projection. "
+        "With identity displacement and zero velocity transforms, use "
+        "journal displacement divided by radial clearance.",
+        value_type="array[number, 2]", default=(0.0, 0.0),
+        constraint="two finite real numbers; pid mode only",
+        applicability=("pid",),
     ),
     "error_range": _field(
         "[min, max, step]", "Fuzzy error universe.", value_type="array[number, 3]",

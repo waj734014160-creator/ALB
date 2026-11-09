@@ -94,5 +94,7 @@ def test_dynamic_coefficient_exception_metadata_matches_public_contract() -> Non
     assert [item["type"] for item in raises] == [
         "ValueError",
         "CalculationError",
+        "OperationCancelled",
     ]
     assert "failure_snapshot" in raises[1]["when"]
+    assert "partial_result" in raises[2]["when"]

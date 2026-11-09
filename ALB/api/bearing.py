@@ -18,6 +18,7 @@ from ALB.contracts import (
 )
 
 from .analysis import BearingAnalysis
+from .capture import OutputCapturePolicy, capture_runtime, configure_capture
 from .config import BearingConfig, load_bearing_config
 from .errors import BuildError, CalculationError, ConfigurationError
 from .results import BearingResult
@@ -32,6 +33,10 @@ class Bearing:
         Immutable :class:`BearingConfig` describing the family, unit system,
         time step, resources, and child models. Construction materializes a new
         runtime and does not perform a calculation.
+    output_capture
+        Optional :class:`OutputCapturePolicy`. Selected mesh fields and actual
+        actuator outputs are detached into ``result.details.values['captured']``.
+        ``None`` preserves the standard result and numerical execution.
 
     Notes
     -----
@@ -49,17 +54,19 @@ class Bearing:
         If the validated specification cannot be materialized.
     """
 
-    __slots__ = ("_config", "_runtime", "_latest_result")
+    __slots__ = ("_config", "_runtime", "_latest_result", "_output_capture")
 
-    def __init__(self, config: BearingConfig) -> None:
+    def __init__(self, config: BearingConfig, *,
+                 output_capture: OutputCapturePolicy | None = None) -> None:
         if not isinstance(config, BearingConfig):
             raise TypeError("config must be BearingConfig")
         from .building import build_runtime
 
         self._config = config
+        self._output_capture = output_capture
         self._runtime = cast(
             BearingRuntimeProtocol[Any],
-            build_runtime(config),
+            configure_capture(build_runtime(config), output_capture),
         )
         self._latest_result: BearingResult | None = None
 
@@ -109,7 +116,16 @@ class Bearing:
         return BearingAnalysis(self)
 
     def _fresh(self) -> "Bearing":
-        return Bearing(self._config)
+        return Bearing(self._config, output_capture=self._output_capture)
+
+    @property
+    def output_capture(self) -> OutputCapturePolicy | None:
+        """Return the opt-in capture selection for this session and analyses.
+
+        The immutable policy survives reset and is shared by isolated analyses.
+        Reading this property never evaluates a model or changes its state.
+        """
+        return self._output_capture
 
     def reset(self) -> None:
         """Replace the native runtime and clear the latest result.
@@ -123,7 +139,7 @@ class Bearing:
 
         self._runtime = cast(
             BearingRuntimeProtocol[Any],
-            build_runtime(self._config),
+            configure_capture(build_runtime(self._config), self._output_capture),
         )
         self._latest_result = None
 
@@ -212,6 +228,11 @@ class Bearing:
             output = self._runtime.step(dto)
             details = self._runtime.result_snapshot()
             convergence = self._runtime.convergence_status
+            if self._output_capture is not None:
+                captured = capture_runtime(self._runtime, self._output_capture.fields)
+                details = result_snapshot(
+                    {**dict(details.values), "captured": captured.values}, details.metadata,
+                )
         except Exception as exc:
             snapshot: ResultBundle | None = None
             failure = getattr(self._runtime, "failure_snapshot", None)
@@ -255,7 +276,8 @@ class Bearing:
         )
 
 
-def build_bearing(config: BearingConfig) -> Bearing:
+def build_bearing(config: BearingConfig, *,
+                  output_capture: OutputCapturePolicy | None = None) -> Bearing:
     """Build a ready bearing facade from an immutable validated configuration.
 
     Parameters
@@ -263,6 +285,10 @@ def build_bearing(config: BearingConfig) -> Bearing:
     config
         :class:`BearingConfig` containing the complete materialized specification
         and resource root.
+    output_capture
+        Optional field and telemetry selection, disabled by default. Individual
+        calculations return all selected fields; history sampling applies to
+        analysis and coupled simulation workflows.
 
     Returns
     -------
@@ -280,7 +306,7 @@ def build_bearing(config: BearingConfig) -> Bearing:
     """
 
     try:
-        return Bearing(config)
+        return Bearing(config, output_capture=output_capture)
     except (BuildError, ConfigurationError):
         raise
     except Exception as exc:

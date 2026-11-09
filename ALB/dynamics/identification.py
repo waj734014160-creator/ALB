@@ -12,6 +12,8 @@ import scipy.fft as scipy_fft
 from scipy.ndimage import gaussian_filter1d
 from tqdm import tqdm
 
+from ALB.core.numerics.identification import recognize_kc as _recognize_kc
+
 
 class FFT:
     """Retain the established real-FFT scaling used by ALB workflows."""
@@ -112,27 +114,7 @@ def recognize_kc(
 ) -> dict[str, np.ndarray]:
     """Identify bearing stiffness and damping from two whirl directions."""
 
-    del kwargs
-    start_ratio, end_ratio = [0, 1] if tr is None else tr
-    start = int(start_ratio * len(t))
-    end = int(end_ratio * len(t))
-    time = t[start:end]
-    displacement0 = uxy0[:, start:end]
-    displacement1 = uxy1[:, start:end]
-    force0 = np.asarray(fxy0)[:, start:end]
-    force1 = np.asarray(fxy1)[:, start:end]
-    z0 = recognize_z(time, freq, displacement0)
-    z1 = recognize_z(time, freq, displacement1)
-    displacement = np.asarray([z0[1], z1[1]]).T
-    f0 = recognize_z(time, freq, force0)
-    f1 = recognize_z(time, freq, force1)
-    force = np.asarray([f0[1], f1[1]]).T
-    transfer = force.dot(np.linalg.inv(displacement))
-    return {
-        "h": transfer,
-        "k": transfer.real,
-        "c": transfer.imag / 2 / np.pi / freq,
-    }
+    return _recognize_kc(t, freq, uxy0, fxy0, uxy1, fxy1, tr=tr, **kwargs)
 
 
 def pearson_similarity(signal1: np.ndarray, signal2: np.ndarray) -> float:

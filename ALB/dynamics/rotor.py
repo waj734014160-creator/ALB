@@ -421,6 +421,55 @@ class RossRotor:
 
         return float(self._dt)
 
+    def geometry_snapshot(self) -> dict[str, Any]:
+        """Return detached physical geometry published by the wrapped ROSS model.
+
+        The JSON-compatible mapping contains actual ``nodes`` and matching
+        ``axial_positions``, shaft endpoint diameters and lengths, available
+        disk geometry/mass/inertia, and bearing nodes. Lengths use m, masses
+        kg, and inertias kg*m^2. Missing optional disk dimensions are omitted;
+        mass and inertia are never converted into an invented drawing size.
+        ROSS versions that discard ``from_geometry`` dimensions therefore
+        publish disk nodes and mass/inertia only.
+
+        This read neither constructs a system matrix nor advances, resets,
+        or writes the rotor. Changing the returned lists or dictionaries
+        cannot change the runtime. A model without actual node positions
+        raises ``ValueError`` instead of substituting an equally spaced axis.
+        """
+
+        raw_nodes = getattr(self._rotor, "nodes", ())
+        raw_positions = getattr(self._rotor, "nodes_pos", ())
+        nodes = [int(node) for node in raw_nodes]
+        positions = np.asarray(raw_positions, dtype=float)
+        if (not nodes or positions.shape != (len(nodes),)
+                or not np.all(np.isfinite(positions))):
+            raise ValueError("rotor does not publish matching physical node positions")
+
+        def element_data(element: Any, names: tuple[str, ...]) -> dict[str, Any]:
+            """Copy only native numeric properties with explicit unit semantics."""
+            data: dict[str, Any] = {}
+            for name in names:
+                value = getattr(element, name, None)
+                if value is not None:
+                    data[name] = int(value) if name in {"n", "n_l", "n_r", "n_link"} else float(value)
+            return data
+
+        bearings = [element_data(element, ("n", "n_link"))
+                    for element in getattr(self._rotor, "bearing_elements", ())]
+        return {
+            "schema": "alb.rotor-geometry.v1",
+            "units": {"length": "m", "mass": "kg", "inertia": "kg*m^2"},
+            "nodes": nodes,
+            "axial_positions": positions.tolist(),
+            "shaft_elements": [element_data(element, ("n_l", "n_r", "L", "idl", "odl", "idr", "odr"))
+                               for element in getattr(self._rotor, "shaft_elements", ())],
+            "disk_elements": [element_data(element, ("n", "m", "Id", "Ip", "width", "i_d", "o_d"))
+                              for element in getattr(self._rotor, "disk_elements", ())],
+            "bearing_nodes": [item["n"] for item in bearings if "n" in item],
+            "bearing_elements": bearings,
+        }
+
     def _retime_for_owner(self, dt) -> None:
         """Rebuild the discretization for a new step and reset the state.
 
@@ -1085,7 +1134,6 @@ def rotor0(
     ls = rotor_csv[4] * 1e-3
     ids = np.zeros_like(ls)
     ods = rotor_csv[6] * 1e-3
-    steel.save_material()
 
     r_elems = [
         ShaftElement(

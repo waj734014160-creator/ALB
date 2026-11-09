@@ -22,6 +22,25 @@
 - 已验证 ZeroTier 端口：`SSH 22`, `SMB 445`, `RPC 135`
 - 最近一次检查未开放：`WinRM 5985`, `RDP 3389`
 
+16-core 工作站（2026-11-08 实机验证）：
+
+- Hostname: `WorkStation16`
+- ZeroTier IP: `10.182.216.31`；这不是上面的 `10.182.216.22`。
+- Username: `workstation16\works`
+- Local SSH key: `C:/Users/73401/.ssh/re_alb_desktop_1pvi7rp_ed25519`
+- 本机 SSH 别名：`alb16`，连接命令为 `ssh alb16`。
+- 硬件：AMD Ryzen 9 5950X，16 cores / 32 logical processors，约 128 GB RAM。
+- ALB Python environment: `E:/Anaconda2023/envs/ALB/python.exe`
+- ALB 源码：`D:/GWJ/ALB_PROJECTS/ALB_MAIN`；工作台源码：`D:/GWJ/ALB_PROJECTS/TOOL/ALB_GUI_WORKBENCH`。
+- PowerShell 7: `C:/Program Files/PowerShell/7/pwsh.exe`，版本 `7.6.9`；SSH 默认 PATH 中没有 `pwsh`，远程命令应使用完整路径。
+- PowerShell 会话可执行 `. D:/GWJ/ALB_PROJECTS/activate_alb.ps1`，载入 Python 路径并将数值库线程数设为 1；也可以直接使用上述 Python 完整路径。
+- 部署前的 97,763 个非缓存环境文件与本地逐一 SHA-256 校验一致，232 个已安装软件包版本相同。已将 ALB 和工作台的可编辑安装绑定到远程 D 盘源码；ALB 安装元数据随当前源码修正为 `0.4.7`，第三方依赖保持本地版本。
+- 已通过依赖导入、稀疏求解、Numba 编译、PyTorch CPU 运算、液体/气体轴承小算例与 2 进程检查。当前显卡驱动不支持复制环境中的 CUDA 12.8 构建，GPU 加速不可用，CPU 检查通过。
+- 本地环境原有的 `ipywidgets/comm` 与 `pandas-stubs/numpy` 版本约束提示仍保留；没有为消除提示更改计算依赖版本。
+- 部署证据与安装绑定备份：远程 `D:/GWJ/ALB_PROJECTS/deployment/workstation16_20261108`，本地 `ALB_MAIN/outputs/environment_deploy/workstation16_20261108`。
+
+本机 Clash Verge 已保存规则模式：`10.182.216.0/24` 通过指定 ZeroTier 网卡直连，ZeroTier 进程走 DIRECT，其余流量由“默认代理”组使用原节点。规则保存在全局扩展脚本 `profiles/Script.js`，重新激活订阅后已验证保留；原配置备份位于 Clash 配置目录下 `clash-verge-rev-backup/alb16_direct_20261108`。2026-11-08 的 64 MiB SCP 传输耗时 3.641 秒，含连接开销约 17.58 MiB/s，接收端 SHA-256 一致。
+
 64-core 工作站：
 
 - Hostname: `AMD64`

@@ -244,6 +244,10 @@ def _active_config(
                 dtype=float,
             ),
             control_period=_control_period(control_source),
+            reference_position=np.asarray(
+                control_source.get("reference_position", [0.0, 0.0]),
+                dtype=float,
+            ),
         )
     elif mode == "fuzzy_pid":
         rule_path = str(control_source.get("rule_path", "fuzzy_rules.csv"))

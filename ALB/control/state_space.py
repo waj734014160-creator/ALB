@@ -1,4 +1,4 @@
-﻿# coding: utf-8
+# coding: utf-8
 import control as cl
 import matplotlib.pyplot as plt
 import numpy as np
@@ -324,6 +324,10 @@ class TSLti(BaseLti):
 
 
 class TSDlti(BaseDlti):
+    """Discrete state-space wrapper using the native sample lifecycle.
+
+    The supplied continuous model is discretized at dt; output follows each state advance.
+    """
     def __init__(self, Gs, dt, **kwargs):
         """
         :param Gs: lti, tf, ss

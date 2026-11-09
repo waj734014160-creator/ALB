@@ -1,0 +1,258 @@
+{
+  "schema": "alb.0.4.7.training-import-fix-verification.v1",
+  "completed_at": "2026-10-21T02:58:58+08:00",
+  "status": "passed",
+  "workspace": "G:\\ALB_PROJECTS\\ALB_MAIN",
+  "base_head": "2ed26780f74f19e8506557af91613804193bcd09",
+  "changes_committed": false,
+  "implementation": "Move two-orbit frequency identification into core.numerics; preserve the dynamics entry point and change the training import only.",
+  "source_sha256": {
+    "ALB/core/numerics/identification.py": "336ea2c9cf7efee58214284a2fa4744e9fffef27118a568d3320c119994c09a1",
+    "ALB/dynamics/identification.py": "781fcf6b1254e5db90db758e63cdf3aad8fe320c07f847cb2fc1c8d950dfcaae",
+    "ALB/surrogate/training/thermal_memory_training.py": "d38adb5eed4daad24d840c6fa673651aecffa41fc0c1b6b46d980d84f0cf601e",
+    "tests/unit/core/test_identification.py": "486d89ee92bd77ed655f2d7e22b8b2bdd86d88a7f0c625ebdd0ce66db69fef36",
+    "tests/unit/surrogate/test_thermal_memory_identification.py": "78efcf92d8b37b1e7bbc900a1c1c2b9ff148bcf8064114edb67ea7ee27c24774",
+    "tests/validation/test_import_boundaries.py": "d20ed153e09c1666fc0501aa152a9d73a15616fd5a1531df41eb993d43ba99b5"
+  },
+  "python": "3.10.17 | packaged by conda-forge | (main, Apr 10 2025, 22:06:35) [MSC v.1943 64 bit (AMD64)]",
+  "python_executable": "E:\\Anaconda2023\\envs\\ALB\\python.exe",
+  "full_pytest": {
+    "summary": "1075 passed, 13 skipped, 64 warnings, 10 subtests passed in 526.89s (0:08:46)",
+    "counts": {
+      "passed": 1075,
+      "failed": 0,
+      "skipped": 13,
+      "warnings": 64,
+      "subtests_passed": 10
+    },
+    "junit_suites": [
+      {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "13",
+        "tests": "1098",
+        "time": "526.872",
+        "timestamp": "2026-10-21T02:49:15.482565+08:00",
+        "hostname": "DESKTOP-RESL60F"
+      }
+    ],
+    "run": {
+      "started_at": "2026-10-21T02:49:15.134838+08:00",
+      "command": [
+        "E:\\Anaconda2023\\envs\\ALB\\python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "pytest",
+        "-q",
+        "-o",
+        "faulthandler_timeout=180",
+        "--durations=15",
+        "--junitxml=G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_layer_fix_20261021\\full_final.xml"
+      ],
+      "source_sha256": {
+        "ALB/core/numerics/identification.py": "336ea2c9cf7efee58214284a2fa4744e9fffef27118a568d3320c119994c09a1",
+        "ALB/dynamics/identification.py": "781fcf6b1254e5db90db758e63cdf3aad8fe320c07f847cb2fc1c8d950dfcaae",
+        "ALB/surrogate/training/thermal_memory_training.py": "d38adb5eed4daad24d840c6fa673651aecffa41fc0c1b6b46d980d84f0cf601e",
+        "tests/unit/core/test_identification.py": "486d89ee92bd77ed655f2d7e22b8b2bdd86d88a7f0c625ebdd0ce66db69fef36",
+        "tests/unit/surrogate/test_thermal_memory_identification.py": "78efcf92d8b37b1e7bbc900a1c1c2b9ff148bcf8064114edb67ea7ee27c24774",
+        "tests/validation/test_import_boundaries.py": "d20ed153e09c1666fc0501aa152a9d73a15616fd5a1531df41eb993d43ba99b5"
+      },
+      "environment": {
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "ALB_COUPLING_DEFAULT_PATH_0_4_6_JSON": "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_validation_20261021\\local_refs\\default046.json",
+        "ALB_COUPLING_DEFAULT_PATH_0_4_6_NPZ": "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_validation_20261021\\local_refs\\default046.npz",
+        "ALB_ROS2_CONTROL_PERIOD_0_4_6_JSON": "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_validation_20261021\\local_refs\\ros2046.json",
+        "ALB_ROS2_CONTROL_PERIOD_0_4_6_NPZ": "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_validation_20261021\\local_refs\\ros2046.npz",
+        "ALB_COUPLING_STAGGERED_PRE_0_4_7_JSON": "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_validation_20261021\\local_refs\\staggered_pre047.json",
+        "ALB_COUPLING_STAGGERED_PRE_0_4_7_NPZ": "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_validation_20261021\\local_refs\\staggered_pre047.npz",
+        "ALB_PREDICTOR_CORRECTOR_0_4_7_JSON": "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_validation_20261021\\local_refs\\pc047.json",
+        "ALB_PREDICTOR_CORRECTOR_0_4_7_NPZ": "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_validation_20261021\\local_refs\\pc047.npz"
+      },
+      "exit_code": 0,
+      "wall_s": 529.7667401999934,
+      "completed_at": "2026-10-21T02:58:04.902802+08:00"
+    },
+    "skips_identical_to_pre_fix": true,
+    "skip_scope": "Existing external VALIDATION historical import layout."
+  },
+  "focused_tests": {
+    "passed": 14,
+    "junit": "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_layer_fix_20261021\\focused_final.xml"
+  },
+  "numerical_parity": {
+    "legacy_cases": 12,
+    "entry_case_combinations": 24,
+    "h_k_c_array_equal": true,
+    "dtypes": [
+      "float32",
+      "float64"
+    ],
+    "lengths": [
+      127,
+      128,
+      513
+    ],
+    "windows": [
+      null,
+      [
+        0.125,
+        0.875
+      ]
+    ],
+    "data": "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_layer_fix_20261021\\kc_pre_fix.npz",
+    "results": "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_layer_fix_20261021\\kc_exact_parity.json"
+  },
+  "mypy_strict": {
+    "command": [
+      "E:\\Anaconda2023\\envs\\ALB\\python.exe",
+      "-E",
+      "-s",
+      "-c",
+      "import runpy,sys;sys.path.insert(0, 'G:\\\\ALB_PROJECTS\\\\ALB_MAIN\\\\outputs\\\\.devtools');sys.argv=['mypy', *sys.argv[1:]];runpy.run_module('mypy', run_name='__main__')",
+      "ALB/contracts",
+      "ALB/core",
+      "ALB/api",
+      "ALB/control/blocks.py",
+      "ALB/dynamics/rotor_layout.py",
+      "ALB/dynamics/rotor_results.py",
+      "ALB/dynamics/coupling_runtime.py",
+      "ALB/dynamics/bindings.py",
+      "ALB/infrastructure/recording.py",
+      "ALB/systems/alb/scales.py",
+      "ALB/systems/alb/_harmonic_runtime.py",
+      "ALB/systems/alb/harmonic_coefficients.py",
+      "ALB/systems/alb/harmonic_results.py",
+      "ALB/surrogate/package.py",
+      "ALB/surrogate/scaler_io.py",
+      "ALB/surrogate/runtime.py",
+      "ALB/physics/gas/runtime.py",
+      "tools/validation/release_phases.py",
+      "tools/validation/release_source_identity.py",
+      "tools/validation/run_resource_acceptance_0_4.py",
+      "tools/validation/run_release_acceptance_0_4.py",
+      "tools/validation/run_release_acceptance_0_4_1.py",
+      "tools/validation/run_release_acceptance_0_4_2.py",
+      "--config-file",
+      "G:\\ALB_PROJECTS\\ALB_MAIN\\pyproject.toml",
+      "--no-incremental",
+      "--cache-dir",
+      "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_layer_fix_20261021\\mypy_cache",
+      "--no-error-summary",
+      "--no-color-output"
+    ],
+    "exit_code": 0,
+    "wall_s": 13.659051799972076,
+    "diagnostic_count": 0
+  },
+  "covered_mypy": "Not rerun; this record does not replace the legacy covered-layer baseline.",
+  "document_checks": [
+    {
+      "command": [
+        "E:/Anaconda2023/envs/ALB/python.exe",
+        "-X",
+        "utf8",
+        "tools/docs/generate_public_api_reference.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "wall_s": 1.3809891999699175
+    },
+    {
+      "command": [
+        "E:/Anaconda2023/envs/ALB/python.exe",
+        "-X",
+        "utf8",
+        "tools/docs/generate_bearing_config_reference.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "wall_s": 0.9281877999892458
+    },
+    {
+      "command": [
+        "E:/Anaconda2023/envs/ALB/python.exe",
+        "-X",
+        "utf8",
+        "tools/docs/generate_simulation_config_reference.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "wall_s": 0.9521739999763668
+    },
+    {
+      "command": [
+        "E:/Anaconda2023/envs/ALB/python.exe",
+        "-X",
+        "utf8",
+        "tools/docs/generate_namespace_reference.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "wall_s": 0.16897449997486547
+    },
+    {
+      "command": [
+        "E:/Anaconda2023/envs/ALB/python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "mkdocs",
+        "build",
+        "--strict",
+        "--site-dir",
+        "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_layer_fix_20261021\\site"
+      ],
+      "exit_code": 0,
+      "wall_s": 1.4596364999888465
+    }
+  ],
+  "preservation": {
+    "original_file_count": 22,
+    "byte_identical_files": [
+      "ALB/surrogate/__init__.py",
+      "docs/api/namespace_reference_docs.json",
+      "docs/api/namespaces/surrogate.md",
+      "tests/unit/docs/test_namespace_reference.py",
+      ".claude/launch.json",
+      ".claude/settings.json",
+      "ALB/surrogate/thermal_memory.py",
+      "ALB/surrogate/thermal_residual_lstm.py",
+      "ALB/surrogate/training/thermal_memory_sampling.py",
+      "ALB/surrogate/training/thermal_memory_workflow.py",
+      "refs/thermal_memory_budget_reference_v1.json",
+      "refs/thermal_memory_io_reference_v1.json",
+      "tests/unit/surrogate/test_thermal_memory.py",
+      "tests/unit/surrogate/test_thermal_memory_budget.py",
+      "tests/unit/surrogate/test_thermal_memory_io.py",
+      "tests/unit/surrogate/test_thermal_memory_paired.py",
+      "tests/unit/surrogate/test_thermal_memory_sampling.py",
+      "tests/unit/surrogate/test_thermal_memory_training.py",
+      "tests/unit/surrogate/test_thermal_memory_workflow.py",
+      "tests/unit/surrogate/test_thermal_residual_lstm.py",
+      "tests/unit/surrogate/test_thermal_residual_lstm_validation.py"
+    ],
+    "changed_files": [
+      "ALB/surrogate/training/thermal_memory_training.py"
+    ],
+    "training_change": "Only the one import path; all other bytes and line endings preserved.",
+    "all_original_untracked_files_still_untracked": true,
+    "index_empty": true,
+    "head_unchanged": true,
+    "namespace_gate_unchanged": true
+  },
+  "backup_directory": "G:\\ALB_PROJECTS\\ALB_MAIN\\outputs\\alb_0_4_7_layer_fix_20261021",
+  "local_test_environment_note": "Initial focused invocations aborted on duplicate NumPy/PyTorch OpenMP runtime loading. Focused tests passed after a NumPy 128x128 matmul warm-up; the full suite passed through the normal python -m pytest entry point without this warm-up or duplicate-runtime override.",
+  "evidence_sha256": {
+    "full_final.log": "a3fd6d2df37078136b0498bca643fac05cf10296919d1aaeddb54f02524b8315",
+    "full_final.xml": "630be921b41c4f10828e5243d60cdb8aa87cf87b26f4f9ecb5797f22c6a82612",
+    "focused_final.log": "e0510b54bd2c8a37dcbaec1e20da4523be30598d8689fc5a76402f4fb9272898",
+    "kc_pre_fix.npz": "66065e948937ecb7adaa3b6385ce2800f1e30b3a71303711ed9a75ae928a1c9b",
+    "kc_exact_parity.json": "6e4872919e3a89d59e920b9313d2ca1316dea777f22cf84219b4c4c5084fc52a",
+    "preservation_manifest.json": "055b28878e9dbbb3f0cd90afa0c5aad7e169a958a932f5353c9d4d3cef753ce8",
+    "preservation_verification.json": "c961e27d198194dc22d2b1ce52aba69ab9e955933b6fe20ad2a3b6dab7a6154b"
+  }
+}

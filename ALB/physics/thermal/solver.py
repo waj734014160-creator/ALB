@@ -3055,6 +3055,20 @@ class NodimThermalHydroBearing(BearingDecoratorBase):
         temperature_x, temperature_z = self._thermal_output_coordinates(
             thermal, mesh_data
         )
+        if getattr(self, "_output_capture_fields", ()):
+            # Cache already-computed native DOFs; checkpoint/restore owns this
+            # attribute together with the rest of the thermal runtime state.
+            capture_basis = mesh_data["basis"]
+            capture_coordinates = np.asarray(capture_basis.doflocs, dtype=float).T.copy()
+            if self.config.args_nodim:
+                capture_coordinates[:, 0] *= float(model.args["r"])
+                capture_coordinates[:, 1] *= float(model.args["l"]) / 2.0
+            self._captured_thermal = {
+                "temperature": np.asarray(thermal["temperature"], dtype=float).copy(),
+                "coordinates": capture_coordinates,
+                "cells": np.asarray(capture_basis.element_dofs.T, dtype=np.int64).copy(),
+                "viscosity": np.asarray(miu_field, dtype=float).copy(),
+            }
         result = dict(hydro)
         result.update(
             {

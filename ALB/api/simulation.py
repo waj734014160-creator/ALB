@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 import json
 import math
 import os
 import warnings
 from pathlib import Path
 from typing import Any, Literal, cast
+from uuid import uuid4
 
 import numpy as np
 
@@ -68,10 +69,12 @@ from .config import (
 )
 from .errors import (
     ConfigurationError,
+    OperationCancelled,
     SimulationError,
     TimeStepAdjustedWarning,
 )
 from .results import SimulationResult
+from .capture import OutputCapturePolicy, CaptureObserver, configure_capture
 
 
 def _normalize_load(value: Any, index: int) -> Mapping[str, Any]:
@@ -658,6 +661,11 @@ class SimulationConfig:
     external-spool children inside ``multi_pad``. ``initial_rotor_state``
     optionally replaces the zero initial rotor state with a complete ROSS
     state vector, for example a static equilibrium.
+
+    ``output_capture`` optionally selects mesh fields and actuator telemetry.
+    It is disabled by default and preserves existing result keys. Selected
+    snapshots are published only after commit and exposed in
+    ``SimulationResult.captured`` independently of the rotor history policy.
     """
 
     rotor: RotorProtocol
@@ -671,6 +679,7 @@ class SimulationConfig:
     ros2: Ros2Options | None = None
     initial_rotor_state: Any = None
     predictor_corrector: PredictorCorrectorOptions | None = None
+    output_capture: OutputCapturePolicy | None = None
     control_periods: tuple[Mapping[str, Any], ...] = field(
         default=(),
         init=False,
@@ -685,6 +694,8 @@ class SimulationConfig:
     def __post_init__(self) -> None:
         if not isinstance(self.rotor, RotorProtocol):
             raise TypeError("rotor must satisfy RotorProtocol")
+        if self.output_capture is not None and not isinstance(self.output_capture, OutputCapturePolicy):
+            raise TypeError("output_capture must be OutputCapturePolicy or None")
         mounts = tuple(self.mounts)
         if not mounts or any(not isinstance(item, BearingMount) for item in mounts):
             raise ValueError("mounts must contain at least one BearingMount")
@@ -819,13 +830,16 @@ class RotorBearingSimulation:
     ``latest_result`` only after successful completion.
     """
 
-    __slots__ = ("_config", "_coupling", "_has_run", "_last_result")
+    __slots__ = ("_config", "_coupling", "_has_run", "_last_result", "_capture_observer")
 
     def __init__(self, config: SimulationConfig) -> None:
         if not isinstance(config, SimulationConfig):
             raise TypeError("config must be SimulationConfig")
         self._config = config
+        self._capture_observer: CaptureObserver | None = None
         self._coupling = self._build_coupling()
+        if self._capture_observer is not None:
+            self._capture_observer.coupling = self._coupling
         self._has_run = False
         self._last_result: SimulationResult | None = None
 
@@ -875,7 +889,7 @@ class RotorBearingSimulation:
                 CoupledBearingBinding(
                     cast(
                         BearingRuntimeProtocol[Any],
-                        build_runtime(mount.config),
+                        configure_capture(build_runtime(mount.config), self._config.output_capture),
                     ),
                     node_link=mount.node,
                     unit_adapter=mount.unit_adapter,
@@ -885,6 +899,16 @@ class RotorBearingSimulation:
         kwargs: dict[str, object] = {}
         if self._config.dependencies is not None:
             kwargs["dependencies"] = self._config.dependencies
+        if self._config.output_capture is not None:
+            self._capture_observer = CaptureObserver(
+                self._config.output_capture, bindings, self._config.steps,
+            )
+            dependencies = self._config.dependencies or CouplingRuntimeDependencies(
+                run_id=f"capture_{uuid4().hex}", observer_failure_policy="raise",
+            )
+            kwargs["dependencies"] = replace(
+                dependencies, observers=(*dependencies.observers, self._capture_observer),
+            )
         if self._config.integrator == "ros2":
             kwargs["integrator"] = self._config.integrator
             kwargs["ros2_options"] = self._config.ros2
@@ -924,13 +948,18 @@ class RotorBearingSimulation:
                 )
         return coupling
 
-    def run(self) -> SimulationResult:
+    def run(self, *, cancellation_requested: Callable[[], bool] | None = None) -> SimulationResult:
         """Run once and retain every policy-selected committed snapshot.
 
         A post-commit failure never repeats physics or advances another step.
         The raised ``SimulationError`` includes the committed output hidden by
         the exception plus independent physical, history, and post-commit
         completion diagnostics.
+
+        ``cancellation_requested`` is checked before initialization and between
+        complete physical steps. A true return raises ``OperationCancelled``
+        with a partial result containing only committed states. An inner solve
+        is never interrupted and a cancelled session remains one-shot.
         """
 
         if self._has_run:
@@ -938,6 +967,8 @@ class RotorBearingSimulation:
                 "simulation instances are one-shot; build a new simulation "
                 "for another run"
             )
+        if cancellation_requested is not None and not callable(cancellation_requested):
+            raise TypeError("cancellation_requested must be callable or None")
         coupling = self._coupling
         policy = self._config.history
         snapshots: list[Any] = []
@@ -1216,6 +1247,9 @@ class RotorBearingSimulation:
             )
 
         try:
+            if cancellation_requested is not None and cancellation_requested():
+                failure_phase = "cancelled"
+                raise OperationCancelled()
             failure_phase = "reset"
             coupling._reset_for_owner()
             last_snapshot = coupling.output()
@@ -1224,6 +1258,11 @@ class RotorBearingSimulation:
             failure_phase = "history_snapshot"
             retain(last_snapshot, last_index)
             for step_index in range(1, self._config.steps + 1):
+                if cancellation_requested is not None and cancellation_requested():
+                    failure_phase = "cancelled"
+                    if self._capture_observer is not None:
+                        self._capture_observer.finalize()
+                    raise OperationCancelled()
                 context = StepContext(
                     step_index,
                     self._config.time_step * step_index,
@@ -1307,11 +1346,15 @@ class RotorBearingSimulation:
                 stream_root=stream_root,
             )
             self._last_result = partial
-            error = SimulationError(
-                "rotor-bearing simulation failed: "
-                f"{sanitize_exception_message(exc)}",
-                partial_result=partial,
-            )
+            if isinstance(exc, OperationCancelled):
+                partial = replace(partial, metadata={**dict(partial.metadata), "cancelled": True})
+                self._last_result = partial
+                error: SimulationError | OperationCancelled = OperationCancelled(partial_result=partial)
+            else:
+                error = SimulationError(
+                    "rotor-bearing simulation failed: "
+                    f"{sanitize_exception_message(exc)}", partial_result=partial,
+                )
             error.failure_snapshot = build_failure_snapshot(
                 exc,
                 phase=failure_phase,
@@ -1434,6 +1477,7 @@ class RotorBearingSimulation:
             rotor_displacement=collect("rotor_displacement"),
             rotor_velocity=collect("rotor_velocity"),
             bearing_force=collect("bearing_force"),
+            captured=(() if self._capture_observer is None else self._capture_observer.snapshots()),
             metadata={
                 "complete": complete,
                 "history_complete": history_complete,
