@@ -33,6 +33,7 @@ nav:
       - 包结构概览: alb_package_overview.md
   - 维护文档:
       - 文档贡献流程: site/contributing/docs.md
+      - 0.4.8 迁移说明: migrations/0.4.8.md
       - 0.4.7 迁移说明: migrations/0.4.7.md
       - 0.4.6 迁移说明: migrations/0.4.6.md
       - 0.4.5 迁移说明: migrations/0.4.5.md

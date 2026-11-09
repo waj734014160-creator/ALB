@@ -2,13 +2,23 @@
 
 参考来源：当前 Git 工作树、`pyproject.toml`、源码、版本验收报告和本次文档检查。
 
+## 2026-11-09 版本 0.4.8
+
+- 包版本为 `re-alb 0.4.8`，开发分支为 `claude/alb-0.4.8`（自 `2ed2678` 新建）。分四次提交：
+  1. 0.4.7 之后积累的本地改动；
+  2. THD 收敛策略组；
+  3. 将 json5 改为延迟导入，否则未安装可选依赖时无法 `import ALB`；
+  4. 版本号、迁移说明及根 API 导出测试。
+- 根 API 测试的期望集合补入了此前已新增的 4 个导出。版本变化见[0.4.8 迁移说明](migrations/0.4.8.md)。
+- 7 个历史预测-校正固化参考（`test_predictor_corrector_0_4_7_reference`）在本机环境中，改动前就已不能逐位复现。本版本未覆盖这些参考，也未放宽比较。
+
 ## 2026-11-09 THD 收敛策略组
 
 本次在保留既有 67 项未提交改动的基础上实现可选 THD 策略组。
-由于执行工具拒绝写入主工作树，修改与验证先在论文任务
-`未收敛分类_20261109/strategy_test/alb_impl/ALB_MAIN/` 隔离副本完成；
-主工作树的实际应用状态记录在该任务的 `alb_impl/apply_status.json`，
-尚未应用时，以下内容不代表主工作树配置已经启用。
+执行工具当时无法写入主工作树，所以修改与验证先在论文任务目录
+`未收敛分类_20261109/strategy_test/alb_impl/ALB_MAIN/` 的隔离副本中完成，
+随后按交付清单逐文件核对哈希，应用到主工作树（见该任务的 `alb_impl/apply_status.json`）。
+主工作树上又重跑了策略、回归和 API 测试，共 100 项通过。
 
 | 项目 | 改动与验证 |
 | --- | --- |
@@ -30,7 +40,7 @@ API 的 unused-ignore 诊断也已在改动前源码复现，未为此修改无�
 
 完整证据、逐点表和待核实项见论文任务中的
 `收敛策略组实现报告_20261109.md`。等温压力容差是否收紧仍待用户决定；
-未同步工作站，未修改旧论文结果，未提交 Git。
+未同步工作站，未修改旧论文结果。已随 0.4.8 提交。
 
 ## 2026-11-06 Workbench 包级接口交付
 
@@ -311,7 +321,7 @@ staggered 为一阶；全部随包族满足存档/回退逐位契约。修改前
   网格任务入口和实际进度以该工作区记录为准。
 - [用户手册](alb_albnn_quickstart.md)、[远程操作](remote_workstation_connection.md)、
   [文件归属](file_classification.md)、[文档路径索引](daily_maintenance/daily_doc_update_index.md)。
-- 当前开发接口迁移: [0.4.3](migrations/0.4.3.md)、[0.4.4](migrations/0.4.4.md)、[0.4.5](migrations/0.4.5.md)、[0.4.6](migrations/0.4.6.md)、[0.4.7](migrations/0.4.7.md)。
+- 当前开发接口迁移: [0.4.3](migrations/0.4.3.md)、[0.4.4](migrations/0.4.4.md)、[0.4.5](migrations/0.4.5.md)、[0.4.6](migrations/0.4.6.md)、[0.4.7](migrations/0.4.7.md)、[0.4.8](migrations/0.4.8.md)。
 - 公共用户站点: <https://waj734014160-creator.github.io/ALB/>。
   最近保存的发布记录对应源提交 `30b42fcc6bb667d0b0cdb1b2b5ebb62cdb1b28c7`；
   本次未核验线上最新部署。

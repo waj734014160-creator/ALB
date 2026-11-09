@@ -4,7 +4,7 @@ import ALB
 
 
 def test_package_root_exports_only_friendly_api():
-    assert ALB.__version__ == "0.4.7"
+    assert ALB.__version__ == "0.4.8"
     assert set(ALB.__all__) == {
         "ALBError",
         "AnalysisResult",
@@ -21,6 +21,8 @@ def test_package_root_exports_only_friendly_api():
         "EquilibriumOptions",
         "EquilibriumSolver",
         "HistoryPolicy",
+        "OperationCancelled",
+        "OutputCapturePolicy",
         "RotorBearingSimulation",
         "SCHEMA_VERSION",
         "SimulationConfig",
@@ -32,8 +34,10 @@ def test_package_root_exports_only_friendly_api():
         "bearing_from_file",
         "build_bearing",
         "build_simulation",
+        "get_configuration_schema",
         "load_bearing_config",
         "load_simulation_config",
+        "read_configuration_document",
         "simulation_from_file",
     }
     assert ALB.SCHEMA_VERSION == "0.4.0"
