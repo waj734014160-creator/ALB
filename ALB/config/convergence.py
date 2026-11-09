@@ -11,8 +11,6 @@ import os
 from pathlib import Path
 from typing import Any
 
-import json5
-
 PROFILE_PATH = Path(__file__).resolve().parents[2] / "paper_config/convergence.json5"
 _OUTER_KEYS = {"method", "depth", "relax", "tol", "max_iter", "step_cap_ratio",
                "restart_on_cap", "restart_growth"}
@@ -140,6 +138,10 @@ def resolve_convergence(value: Any) -> ResolvedConvergence | None:
         for path in paths:
             if not path.is_file():
                 continue
+            # json5 is optional: import it only when a profile file is read, so
+            # importing ALB never requires it.
+            import json5
+
             payload = json5.loads(path.read_text(encoding="utf-8"), allow_duplicate_keys=False)
             document = _mapping(payload, {"profiles"}, str(path), {"profiles"})
             profiles = document["profiles"]
