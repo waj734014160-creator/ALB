@@ -249,6 +249,65 @@
 `thermal.dt` 和内部 `args_nodim` 不属于公开字段：装配器分别从顶层
 `time_step` 和 `unit_system` 唯一推导，用户不应重复填写。
 
+### THD 收敛策略组 `convergence`
+
+`null`（默认）保留原求解路径。字符串按以下顺序查找：环境变量
+`ALB_CONVERGENCE_PROFILES` 指定的 JSON5 文件、仓库根目录
+`paper_config/convergence.json5`。文件结构为 `{profiles: {名称: 策略组}}`；
+文件或名称缺失时继续查下一来源，全部未找到则报错，格式错误直接报错。
+安装包环境可通过该环境变量指定外部策略文件。
+
+完整 mapping 包含下表五组字段，所有层级的未知键均报错。启用策略时，
+`heat_partition_steps` 必须为 `null`，`iter_method` 必须为 `direct`。
+每个阶段临时覆盖 `relax`、`tol`、`max_iter`、`miu_update_max_ratio`；
+物理参数仍来自热配置。
+
+| 组 | 字段与约束 |
+| --- | --- |
+| `pressure` | `null`，或 `{solver_tolerance: 正数, max_iterations: 正整数}`。只临时改变热耦合中的压力求解，异常时也恢复；等温求解不受影响。 |
+| `outer` | 必填 `method: "picard" 或 "anderson"`、`relax > 0`、`tol > 0`、`max_iter >= 1`。可选 `depth >= 1`（默认 5）、`step_cap_ratio > 1`（默认 null）、`restart_on_cap`（默认 false）、`restart_growth > 1`（默认 null）。数值必须有限，整数和布尔严格区分。 |
+| `init` | `{warm_start: 布尔值}`。仅复用同一瓦最近一次已收敛场，参与 checkpoint/restore，owner reset 清除。 |
+| `fallback` | 列表，每项必须指定 `method`，其余只允许覆盖 outer 字段；未给出的字段继承主阶段。 |
+| `diagnostics` | `{record_force: 布尔值, eccentricity_warning: 正数或null}`；警告阈值缺省 null。同一运行时对象超限仅警告一次，回退/重置不会重复警告。阈值提供诊断，不裁剪用户轨迹。 |
+
+Picard 调用原外循环；Anderson 始终在对数黏度上调用共享 IQN-ILS，
+按列数限制历史，并在残差增长或步长限幅时重启，再施加步长限幅和黏度上下限。
+收敛仍要求未松弛黏度残差、压力和能量条件同时通过，力变化只作诊断。
+
+回退从已访问的最小残差场开始，策略链失败后在该场重新求值并保留未收敛标记。
+无回退的纯 Picard 保留原循环末场，以支持历史结果逐位复现。
+
+`_last_thermal` 和结果的 `thermal_diagnostics` 包含
+`strategy_profile`、`strategy_profile_sha256`、`strategy_stage`、
+`strategy_stages`、`strategy_total_iterations`、`force_change_last`、
+`eccentricity`、`eccentricity_over_limit`。SHA-256 对规范化的有效 mapping
+进行 JSON 排序序列化，忽略注释和空白；内嵌 mapping 的名称记为 `inline`。
+`force_change_last` 是本阶段最后两次力向量差的相对范数，
+未启用记录或不足两次求值时为 null。总迭代数累加所有阶段；最优场重新求值记为零次更新。
+
+```json5
+thermal: {
+    convergence: "thd_robust_v1",
+    heat_partition_steps: null,
+    iter_method: "direct",
+    miu_update: "log",
+    k_lub: 0.13,
+    miu_max: 2.0,
+}
+```
+
+```json5
+convergence: {
+    pressure: { solver_tolerance: 1e-10, max_iterations: 200 },
+    outer: { method: "anderson", depth: 5, relax: 0.9, tol: 1e-4,
+             max_iter: 100, step_cap_ratio: 1.2,
+             restart_on_cap: true, restart_growth: 10.0 },
+    init: { warm_start: true },
+    fallback: [{ method: "picard", relax: 0.3, max_iter: 150 }],
+    diagnostics: { record_force: true, eccentricity_warning: 0.9 },
+}
+```
+
 ## 代理模型 `model_package`
 
 `use_augment` 只控制 sqrt(|x|) 特征增强，不处理坐标对称性。四瓦主动润滑

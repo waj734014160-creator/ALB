@@ -1,0 +1,36 @@
+// THD convergence profiles (2026-11-09).
+// Profiles for the coupled Reynolds-energy (THD) solve. ALB defaults stay
+// untouched; a profile acts only where a thermal block names it.
+{
+    profiles: {
+        // Exactly the numerics of the 2026-11-08 10 um run (regression anchor).
+        legacy_20261108: {
+            // null keeps each bearing's own film settings as run
+            // (node 12: 1e-6 / 60 from share.json5; node 34: 1e-10 / 200).
+            pressure: null,
+            outer: { method: "picard", relax: 0.9, tol: 1e-4, max_iter: 60, step_cap_ratio: 1.2 },
+            init: { warm_start: false },
+            fallback: [],
+            diagnostics: { record_force: true, eccentricity_warning: 0.9 },
+        },
+        thd_robust_v1: {
+            // Reynolds solve inside every outer iteration (THD solves only).
+            pressure: { solver_tolerance: 1e-10, max_iterations: 200 },
+            outer: {
+                method: "anderson",     // "picard" | "anderson"
+                depth: 5,               // newest secant columns kept
+                relax: 0.9,             // first step and steps after a restart
+                tol: 1e-4,              // unchanged criterion: unrelaxed fixed-point defect
+                max_iter: 100,
+                step_cap_ratio: 1.2,    // per-node viscosity change cap per iteration
+                restart_on_cap: true,   // capped steps never enter the secant history
+                restart_growth: 10.0,   // restart if defect > 10 x best defect
+            },
+            init: { warm_start: true }, // last converged field of the same pad
+            fallback: [                 // only after the primary stage fails
+                { method: "picard", relax: 0.3, max_iter: 150 },
+            ],
+            diagnostics: { record_force: true, eccentricity_warning: 0.9 },
+        },
+    },
+}

@@ -5,7 +5,7 @@
 > **高级 API。** 转子适配、自由度布局、耦合运行依赖、可选 ROS2 积分器选项和预测-校正积分器选项的高级入口。
 
 - 显式导出数：`5`
-- 源码合同摘要：`sha256:125194e74058af51`
+- 源码合同摘要：`sha256:b0f38827ec437bdd`
 - 对应规则：中文语义元数据必须与源码参数、公开成员和英文 docstring 同步通过生成门禁。
 
 ## 安装
@@ -25,7 +25,7 @@ from ALB.dynamics import CouplingRuntimeDependencies, PredictorCorrectorOptions,
 | 符号 | 类别 | 用途 | 源码 |
 | --- | --- | --- | --- |
 | `CouplingRuntimeDependencies` | 类 | 显式配置一个耦合 runtime 所拥有的 recorder、observer、run ID 和后提交失败策略。 | `ALB/dynamics/bindings.py:41` |
-| `PredictorCorrectorOptions` | 类 | 配置可选预测-校正分区耦合积分器（0.4.7）的迭代模式、力预测、界面松弛、收敛容差和不收敛策略。 | `ALB/dynamics/predictor_corrector.py:172` |
+| `PredictorCorrectorOptions` | 类 | 配置可选预测-校正分区耦合积分器（0.4.7）的迭代模式、力预测、界面松弛、收敛容差和不收敛策略。 | `ALB/dynamics/predictor_corrector.py:151` |
 | `Ros2Options` | 类 | 配置可选 ROS2 耦合积分器的 Jacobian 刷新策略、初始 Jacobian 求值状态和中心差分步长。0.4.6 中 ROS2 标记为功能不完善（实验性），正式计算继续使用 staggered。 | `ALB/dynamics/ros2.py:80` |
 | `RossRotor` | 类 | 把已有 ross.Rotor 包装成输入、推进和输出显式分离的量纲 ALB 转子 runtime。 | `ALB/dynamics/rotor.py:335` |
 | `RotorDofLayout` | 类 | 声明一个节点的平移/转动局部索引，并提供唯一的节点到全局 DOF 映射。 | `ALB/dynamics/rotor_layout.py:22` |
@@ -200,7 +200,7 @@ x_index = layout.global_index(node=3, direction="x", total_dof=60)
 配置可选预测-校正分区耦合积分器（0.4.7）的迭代模式、力预测、界面松弛、收敛容差和不收敛策略。
 
 - 类别：`class`
-- 源码：`ALB/dynamics/predictor_corrector.py:172`
+- 源码：`ALB/dynamics/predictor_corrector.py:151`
 - 返回标注：`PredictorCorrectorOptions`
 
 输入：
@@ -300,7 +300,7 @@ x_index = layout.global_index(node=3, direction="x", total_dof=60)
 返回描述这些选项的原生元数据映射。
 
 - 类别：`method`
-- 源码：`ALB/dynamics/predictor_corrector.py:267`
+- 源码：`ALB/dynamics/predictor_corrector.py:246`
 - 返回标注：`dict[str, object]`
 
 输入：

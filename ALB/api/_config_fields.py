@@ -889,6 +889,12 @@ TRANSFORM_FIELDS: dict[str, ConfigField] = {
 }
 
 THERMAL_FIELDS: dict[str, ConfigField] = {
+    "convergence": _field(
+        "profile", "Named or inline THD convergence strategy; null preserves legacy numerics.",
+        value_type="string or object or null", default=None,
+        constraint="strict nested schema; requires heat_partition_steps=null and iter_method='direct'; "
+                   "overrides relax, tol, max_iter, miu_update_max_ratio during THD only",
+    ),
     "t_in": _field("degC", "Lubricant inlet temperature.", value_type="number", default=40.0),
     "t_ref": _field("degC", "Reference temperature for viscosity.", value_type="number or null", default=None),
     "miu0": _field("Pa*s", "Viscosity at t_ref; inherits film viscosity when absent.", value_type="number or null", default=None, constraint="None or > 0"),

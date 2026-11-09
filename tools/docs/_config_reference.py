@@ -70,6 +70,7 @@ def validate_groups(groups: Mapping[str, Mapping[str, ConfigField]]) -> None:
         "object or null",
         "object",
         "string or null",
+        "string or object or null",
         "string",
     }
     for group_name, fields in groups.items():

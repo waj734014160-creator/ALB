@@ -36,6 +36,9 @@ from ALB.core.fem.base import BasePostProcess
 from ALB.core.lifecycle import RuntimeLifecycle
 from ALB.core.validation import validate_bearing_output
 from ALB.config import ThermalConfig
+from ALB.config.convergence import validate_thermal_convergence
+from ALB.core.numerics.acceleration import IQNILSAccelerator
+from .convergence import solve_strategy
 from ALB.config.hydraulics_models import normalize_flow_projection
 from ALB.core.numerics.damping import AdaptiveDampController
 from ALB.physics.film.solver import (
@@ -2389,6 +2392,12 @@ class NodimThermalHydroBearing(BearingDecoratorBase):
         _validate_thermal_runtime_config(cfg)
         self._validate_inputs(bearing, cfg)
         self.config = cfg
+        self._convergence_profile = validate_thermal_convergence(
+            cfg.convergence, heat_partition_steps=cfg.heat_partition_steps,
+            iter_method=cfg.iter_method,
+        )
+        self._strategy_last_field = None
+        self._strategy_eccentricity_warned = False
 
         model = self.bearing.main_model
         input_args = getattr(model, "_input_args", {})
@@ -2852,6 +2861,7 @@ class NodimThermalHydroBearing(BearingDecoratorBase):
         for node in self.bearing.main_model.nodes.values():
             node.miu_ratio = 1.0
         self._last_thermal = {}
+        self._strategy_last_field = None
         self._temperature_prev = None
         self._pending_input = None
         self._latest_output = None
@@ -2887,6 +2897,12 @@ class NodimThermalHydroBearing(BearingDecoratorBase):
         return bearing_finished and bool(self._last_thermal.get("converged", False))
 
     def _solve_coupled(self, *args, transient=False, temperature_prev=None, **kwargs):
+        if self._convergence_profile is not None:
+            return solve_strategy(
+                self, transient=transient, temperature_prev=temperature_prev,
+                solver_used=kwargs.get("solver_used", "direct"),
+                initial_miu_field=kwargs.get("initial_miu_field"),
+            )
         if self.config.heat_partition_steps is not None:
             return self._solve_coupled_continuation(
                 *args,
@@ -3142,6 +3158,8 @@ class NodimThermalHydroBearing(BearingDecoratorBase):
         temperature_prev=None,
         solver_used="direct",
         initial_miu_field: Optional[np.ndarray] = None,
+        _strategy_tracker=None,
+        _strategy_forces=None,
         **kwargs,
     ):
         model = self.bearing.main_model
@@ -3183,6 +3201,12 @@ class NodimThermalHydroBearing(BearingDecoratorBase):
                 temperature_prev=temperature_prev,
                 transient=transient,
             )
+            if _strategy_forces is not None and hydro_result.get("force") is not None:
+                _strategy_forces.append(np.asarray(hydro_result["force"], dtype=float)
+                                        .reshape(-1)[:2].copy())
+            if _strategy_tracker is not None:
+                _, _, tracked_target = self._thermal_target_from_solution(thermal_result, mesh_data)
+                _strategy_tracker(field_residual(field, tracked_target), field)
             return hydro_result, thermal_result, mean
 
         def field_residual(field, target):
@@ -3272,6 +3296,135 @@ class NodimThermalHydroBearing(BearingDecoratorBase):
             solver_used=solver_used,
             direct_diagnostics=direct_diagnostics,
         )
+
+    def _solve_coupled_anderson(self, stage, start_field, transient, temperature_prev,
+                               solver_used, tracker, record_force=True):
+        """Anderson-accelerated outer loop; returns ALB's coupled result dict."""
+        model = self.bearing.main_model
+        n_nodes = len(model.nodes)
+        if start_field is None or np.asarray(start_field).size != n_nodes:
+            miu_field = np.full(n_nodes, self._miu0, dtype=float)
+        else:
+            miu_field = np.asarray(start_field, dtype=float).reshape(-1).copy()
+        relax_controller = AdaptiveDampController(stage["relax"], self.config.adaptive_damp)
+        self._thermal_grid = _build_film_grid(model)
+        mesh_data = self.thermal_model.build_mesh(model, self._thermal_grid)
+
+        def evaluate_field(field):
+            """Evaluate the same pressure/energy map as the Picard path."""
+            self._apply_miu_ratio_to_nodes(field)
+            mean = float(np.mean(field))
+            self._sync_reference_film_args()
+            hydro_result = self.bearing._solve_raw()
+            orifice_data = self._collect_orifice_info()
+            self.thermal_model.update_pressure_gradients(model, mesh_data)
+            miu_visc = self._get_thermal_viscosity(field, mean, mesh_data)
+            thermal_result = self.thermal_model.solve(
+                model, miu_visc, mesh_data, orifice_data,
+                temperature_prev=temperature_prev, transient=transient)
+            return hydro_result, thermal_result, mean
+
+        def field_residual(field, target):
+            error = float(np.max(np.abs(target - field)) / max(np.max(np.abs(field)), 1e-12))
+            return error if np.isfinite(error) else float("inf")
+
+        floor = _MIU_NUMERIC_FLOOR
+        # Positive log-viscosity coordinates make the step cap multiplicative.
+        ratio = stage.get("step_cap_ratio")
+        cap = float(np.log(ratio)) if ratio is not None else None
+        accelerator = IQNILSAccelerator(stage["relax"], max_columns=stage["depth"])
+        accelerator.begin_step()
+        best_defect = float("inf")
+        history, forces = [], []
+        converged_fp = False
+        n_iter = 0
+        hydro = thermal = miu_mean = None
+        for i in range(int(stage["max_iter"])):
+            n_iter = i + 1
+            hydro, thermal, miu_mean = evaluate_field(miu_field)
+            force = hydro.get("force") if isinstance(hydro, dict) else None
+            if record_force and force is not None:
+                forces.append(np.asarray(force, dtype=float).reshape(-1)[:2].copy())
+            _, _, miu_target = self._thermal_target_from_solution(thermal, mesh_data)
+            defect = field_residual(miu_field, miu_target)
+            tracker(defect, miu_field)
+            entry = {"iteration": n_iter, "relax": float(stage["relax"]), "fixed_point_residual": defect,
+                     "energy_residual": float(thermal.get("energy_residual", 0.0)),
+                     "temperature_clip_count": int(thermal.get("temperature_clip_count", 0)),
+                     "raw_temperature_min": float(thermal.get("raw_temperature_min", np.min(thermal["temperature"]))),
+                     "raw_temperature_max": float(thermal.get("raw_temperature_max", np.max(thermal["temperature"]))),
+                     "pressure_converged": bool(self.bearing.calc_is_finished())}
+            if defect < self.config.tol:
+                entry.update(step_type="accept", step_residual=0.0)
+                history.append(entry)
+                converged_fp = True
+                break
+            step_type = None
+            growth = stage.get("restart_growth")
+            if not np.isfinite(defect) or (growth is not None and defect > growth * best_defect):
+                accelerator.begin_step()
+                step_type = "restart_growth"
+            best_defect = min(best_defect, defect)
+            x, g = np.log(np.maximum(miu_field, floor)), np.log(np.maximum(miu_target, floor))
+            x_new = accelerator.update(x, g, g - x)
+            if not np.all(np.isfinite(x_new)):
+                accelerator.begin_step()
+                x_new = accelerator.update(x, g, g - x)
+                step_type = "restart_nonfinite"
+            columns = len(accelerator._residuals) - 1
+            step_type = step_type or ("relaxed" if columns == 0 else "anderson")
+            capped = 0
+            if cap is not None:
+                capped = int(np.count_nonzero(np.abs(x_new - x) > cap))
+                if capped and stage.get("restart_on_cap", False):
+                    # The capped step is not the step the secant model asked for.
+                    accelerator.begin_step()
+                x_new = x + np.clip(x_new - x, -cap, cap)
+            miu_new = np.minimum(np.exp(x_new), self.config.miu_max)
+            if self.config.miu_min > 0.0:
+                miu_new = np.maximum(miu_new, self.config.miu_min)
+            entry.update(step_type=step_type, capped_nodes=capped,
+                         restarted_on_cap=bool(capped and stage["restart_on_cap"]),
+                         step_residual=float(np.max(np.abs(miu_new - miu_field))
+                                             / max(float(np.max(np.abs(miu_field))), floor)))
+            history.append(entry)
+            miu_field = miu_new
+
+        if not converged_fp:
+            hydro, thermal, miu_mean = evaluate_field(miu_field)
+            force = hydro.get("force") if isinstance(hydro, dict) else None
+            if record_force and force is not None:
+                forces.append(np.asarray(force, dtype=float).reshape(-1)[:2].copy())
+        t_film, t_film_nondim, target = self._thermal_target_from_solution(thermal, mesh_data)
+        final_defect = field_residual(miu_field, target)
+        if not converged_fp:
+            tracker(final_defect, miu_field)
+        pressure_converged = bool(self.bearing.calc_is_finished())
+        energy_residual = float(thermal.get("energy_residual", 0.0))
+        energy_converged = bool(np.isfinite(energy_residual) and energy_residual < self.config.tol)
+        converged = bool(converged_fp and pressure_converged and energy_converged)
+        failure_reason = ("" if converged else
+                          "fixed_point_iteration_limit" if not converged_fp else
+                          "pressure_not_converged" if not pressure_converged else
+                          "temperature_clipping_energy_residual")
+        force_change = None
+        if len(forces) >= 2:
+            force_change = float(np.linalg.norm(forces[-1] - forces[-2]) / max(np.linalg.norm(forces[-1]), 1e-30))
+        diagnostics = {
+            "fixed_point_residual": final_defect, "fixed_point_converged": converged_fp,
+            "energy_residual": energy_residual, "energy_converged": energy_converged,
+            "pressure_converged": pressure_converged,
+            "temperature_clip_count": int(thermal.get("temperature_clip_count", 0)),
+            "raw_temperature_min": float(thermal.get("raw_temperature_min", np.min(thermal["temperature"]))),
+            "raw_temperature_max": float(thermal.get("raw_temperature_max", np.max(thermal["temperature"]))),
+            "failure_reason": failure_reason, "residual_history": history,
+            "force_change_last": force_change,
+        }
+        return self._build_coupled_result(
+            hydro, thermal, mesh_data, t_film, t_film_nondim, miu_field, miu_mean,
+            relax_controller, converged=converged, n_iter=n_iter, transient=transient,
+            solver_used=solver_used, direct_diagnostics=diagnostics)
+
 
     def _solve_coupled_newton(
         self,
@@ -3611,7 +3764,9 @@ class NodimThermalHydroBearing(BearingDecoratorBase):
         ``heat_partition`` a continuation schedule changes temporarily). The
         wrapped film runtime contributes its own token, including the node
         viscosity ratios. Every coupled solve starts from the reference
-        viscosity and rebuilds the thermal mesh from the current film, so
+        viscosity by default, or the last converged field with an opt-in
+        strategy. The warm-start field is included in the token and cleared
+        by owner reset. Every solve rebuilds the mesh from the current film, so
         ``restore`` makes the next evaluation bit-for-bit equal to one
         without trials. The scikit-fem thermal model holds only its
         configuration and is not copied.
@@ -3627,7 +3782,10 @@ class NodimThermalHydroBearing(BearingDecoratorBase):
     def restore(self, token: object) -> None:
         """Restore the state captured by :meth:`checkpoint`."""
 
+        warned = self._strategy_eccentricity_warned
         require_checkpoint_token(token).restore(self)
+        # Emitted warnings are external events, so rollback must not repeat them.
+        self._strategy_eccentricity_warned |= warned
 
     @property
     def thermal_state(self):

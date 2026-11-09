@@ -1,0 +1,2691 @@
+{
+  "schema": "alb.thd-strategy-null-reference.v1",
+  "cases": {
+    "single": {
+      "spec": {
+        "family": "liquid_film",
+        "unit_system": "dimensional",
+        "time_step": 2e-05,
+        "node": 0,
+        "film": {
+          "circumferential_elements": 5,
+          "axial_elements": 3,
+          "max_iterations": 20,
+          "solver_tolerance": 1e-06,
+          "eccentricity": 0.0
+        },
+        "restrictors": null,
+        "thermal": {
+          "transient_enabled": false,
+          "miu_update": "log",
+          "miu_update_max_ratio": 1.2
+        }
+      },
+      "samples": [
+        {
+          "displacement": [
+            1e-06,
+            -2e-06
+          ],
+          "velocity": [
+            0.0003,
+            -0.0004
+          ],
+          "time": 0.0
+        }
+      ]
+    },
+    "active": {
+      "spec": {
+        "family": "active_lubricated",
+        "unit_system": "dimensional",
+        "time_step": 0.001,
+        "node": 12,
+        "film": {
+          "eccentricity": 0.0,
+          "attitude_angle_deg": 0.0,
+          "rotation_frequency_hz": 50.0,
+          "arc_angle_deg": 80.0,
+          "axial_length_ratio": 2.0,
+          "circumferential_elements": 10,
+          "axial_elements": 5,
+          "viscosity": 0.0195,
+          "clearance": 0.00012,
+          "radius": 0.04,
+          "length": 0.06,
+          "supply_pressure": 7000000.0,
+          "density": 872.0,
+          "reynolds_boundary": true,
+          "continuous_boundary": false,
+          "ambient_pressure": 0.0,
+          "solver_tolerance": 1e-06,
+          "max_iterations": 60,
+          "relaxation": 0.8,
+          "vibration_enabled": false,
+          "whirl_ratio": 1.0,
+          "solver": "skfem_newton",
+          "save_pressure": false,
+          "save_thickness": false,
+          "gauss_relaxation": 1.2,
+          "gauss_points": 50,
+          "gauss_tolerance": 0.0001,
+          "pad_bias_deg": 45.0
+        },
+        "restrictors": {
+          "positions": [
+            [
+              0.5,
+              0.25
+            ],
+            [
+              0.5,
+              0.5
+            ],
+            [
+              0.5,
+              0.75
+            ]
+          ],
+          "supply_pressure": 7000000.0,
+          "tank_pressure": 0.0,
+          "orifice_diameter": 0.002,
+          "orifice_length": 0.02,
+          "valve_area": 1.22e-06,
+          "discharge_coefficient": 0.6
+        },
+        "tank": {
+          "x_range": [
+            0.49,
+            0.51
+          ],
+          "z_range": [
+            0.2,
+            0.8
+          ],
+          "depth_ratio": 2.0
+        },
+        "valve": {
+          "model": "second_order",
+          "natural_frequency_hz": 166.0,
+          "damping_ratio": 0.7,
+          "delay": 0.0
+        },
+        "control": {
+          "mode": "pid",
+          "gains": {
+            "kp": 0.3,
+            "ki": 0.0,
+            "kd": 0.3
+          },
+          "frequency_hz": 50.0,
+          "sensor_angles_deg": [
+            45.0,
+            135.0
+          ],
+          "reference_position": [
+            0.0,
+            0.0
+          ]
+        },
+        "thermal": {
+          "t_in": 20.0,
+          "t_ref": null,
+          "miu0": null,
+          "beta": 0.03,
+          "k_lub": 0.13,
+          "cp_lub": 2000.0,
+          "max_delta_t": 80.0,
+          "heat_partition": 0.9,
+          "relax": 0.5,
+          "miu_update": "log",
+          "miu_update_max_ratio": 1.2,
+          "heat_partition_steps": null,
+          "iter_method": "direct",
+          "tol": 0.0001,
+          "max_iter": 60,
+          "miu_min": 0.0001,
+          "miu_max": 2.0,
+          "coupling": "full",
+          "t_supply": null,
+          "axial_side_bc": "inflow_fixed",
+          "axial_side_t": null,
+          "supg": true,
+          "transient_enabled": false
+        },
+        "transforms": {
+          "displacement_to_control": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "velocity_to_control": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "samples": [
+        {
+          "displacement": [
+            -2.4e-05,
+            -3.6e-05
+          ],
+          "velocity": [
+            0.001,
+            -0.0005
+          ],
+          "time": 0.0
+        },
+        {
+          "displacement": [
+            -2.3e-05,
+            -3.65e-05
+          ],
+          "velocity": [
+            0.001,
+            -0.0005
+          ],
+          "time": 0.001
+        },
+        {
+          "displacement": [
+            -2.2e-05,
+            -3.7e-05
+          ],
+          "velocity": [
+            0.001,
+            -0.0005
+          ],
+          "time": 0.002
+        },
+        {
+          "displacement": [
+            -2.1000000000000002e-05,
+            -3.7500000000000003e-05
+          ],
+          "velocity": [
+            0.001,
+            -0.0005
+          ],
+          "time": 0.003
+        }
+      ]
+    }
+  },
+  "states": {
+    "single": [
+      {
+        "converged": true,
+        "pads": [
+          {
+            "t_eff": 44.47912469986761,
+            "viscosity": 0.017117112396312726,
+            "converged": true,
+            "iterations": 16,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 5.815018701603127e-07,
+            "fixed_point_converged": true,
+            "energy_residual": 6.471953890946443e-16,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 40.0,
+            "raw_temperature_max": 48.71224067794616,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.13867872127820718,
+                "fixed_point_residual": 0.25812565482105676,
+                "energy_residual": 9.744292807751222e-16,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 40.0,
+                "raw_temperature_max": 49.952513209181745,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.05345533238432232,
+                "fixed_point_residual": 0.10359360108530424,
+                "energy_residual": 8.528440307829259e-16,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 40.0,
+                "raw_temperature_max": 49.24220373895566,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.02200440192248903,
+                "fixed_point_residual": 0.043409547584770836,
+                "energy_residual": 1.5013959436514143e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 40.0,
+                "raw_temperature_max": 48.94755435769246,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.009268018323678977,
+                "fixed_point_residual": 0.018426752142073677,
+                "energy_residual": 1.075582133468886e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 40.0,
+                "raw_temperature_max": 48.817958085167604,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.00392035911731435,
+                "fixed_point_residual": 0.007820930869268505,
+                "energy_residual": 1.4002843156642135e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 40.0,
+                "raw_temperature_max": 48.7599110005241,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.0016500486166902096,
+                "fixed_point_residual": 0.0032965741142323268,
+                "energy_residual": 6.467468286034142e-16,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 40.0,
+                "raw_temperature_max": 48.73373671146826,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.0007123529453829686,
+                "fixed_point_residual": 0.0014240775933271105,
+                "energy_residual": 1.293949012533133e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 40.0,
+                "raw_temperature_max": 48.72191644505579,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 0.0003099456303880717,
+                "fixed_point_residual": 0.0006197781366464217,
+                "energy_residual": 9.706300622578329e-16,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 40.0,
+                "raw_temperature_max": 48.71658337734837,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 9,
+                "relax": 0.5,
+                "step_residual": 0.0001397430156073358,
+                "fixed_point_residual": 0.0002794630272348964,
+                "energy_residual": 1.0785699667156351e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 40.0,
+                "raw_temperature_max": 48.714182444283736,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 10,
+                "relax": 0.5,
+                "step_residual": 6.273336067819956e-05,
+                "fixed_point_residual": 0.00012546208463145637,
+                "energy_residual": 8.628922638622608e-16,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 40.0,
+                "raw_temperature_max": 48.713104715861526,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 11,
+                "relax": 0.5,
+                "step_residual": 2.8086474960412697e-05,
+                "fixed_point_residual": 5.617206943532607e-05,
+                "energy_residual": 1.2943651931066907e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 40.0,
+                "raw_temperature_max": 48.71262263498235,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 12,
+                "relax": 0.5,
+                "step_residual": 1.3165258190775195e-05,
+                "fixed_point_residual": 2.6330322918783215e-05,
+                "energy_residual": 1.4022432456322054e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 40.0,
+                "raw_temperature_max": 48.71240785988399,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 13,
+                "relax": 0.5,
+                "step_residual": 6.162245287939972e-06,
+                "fixed_point_residual": 1.2324448189913413e-05,
+                "energy_residual": 9.707886513004392e-16,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 40.0,
+                "raw_temperature_max": 48.71231261175856,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 14,
+                "relax": 0.5,
+                "step_residual": 2.8798434034551285e-06,
+                "fixed_point_residual": 5.759677550425789e-06,
+                "energy_residual": 1.0786567160357164e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 40.0,
+                "raw_temperature_max": 48.712270592049265,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 15,
+                "relax": 0.5,
+                "step_residual": 1.3435593670382472e-06,
+                "fixed_point_residual": 2.6871167189505365e-06,
+                "energy_residual": 6.47194814052574e-16,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 40.0,
+                "raw_temperature_max": 48.712252166132515,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 16,
+                "relax": 0.5,
+                "step_residual": 6.256533090754656e-07,
+                "fixed_point_residual": 1.251306179933093e-06,
+                "energy_residual": 1.5101221324626247e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 40.0,
+                "raw_temperature_max": 48.71224414279971,
+                "pressure_converged": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "active": [
+      {
+        "converged": true,
+        "pads": [
+          {
+            "t_eff": 20.430375179022032,
+            "viscosity": 0.019251138585765968,
+            "converged": true,
+            "iterations": 9,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 5.1590445969560644e-05,
+            "fixed_point_converged": true,
+            "energy_residual": 2.8968175017537846e-15,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 20.0,
+            "raw_temperature_max": 21.042877643227794,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.015781757708969075,
+                "fixed_point_residual": 0.03131445154155385,
+                "energy_residual": 3.5071646370870742e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.060507705045993,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.00766558581372766,
+                "fixed_point_residual": 0.015271468196506065,
+                "energy_residual": 2.5559434234653082e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.051519909834255,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.0037461478444958895,
+                "fixed_point_residual": 0.007477925113497951,
+                "energy_residual": 3.2808452056013015e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.047118263822036,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.001836152770954081,
+                "fixed_point_residual": 0.0036688398403861002,
+                "energy_residual": 2.0767172987465296e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.04495347085325,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.0009012521841845927,
+                "fixed_point_residual": 0.0018016678284125775,
+                "energy_residual": 1.8266046470462343e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.043886586150432,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.0004426572461875662,
+                "fixed_point_residual": 0.000885112501159534,
+                "energy_residual": 2.4375393384268397e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.043360258021984,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.00021747537744717013,
+                "fixed_point_residual": 0.0004349019778211478,
+                "energy_residual": 1.9813274092485195e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.04310047770553,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 0.00010685471617219943,
+                "fixed_point_residual": 0.0002136976541062918,
+                "energy_residual": 5.284624793477627e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.042972228578186,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 9,
+                "relax": 0.5,
+                "step_residual": 5.250233782663547e-05,
+                "fixed_point_residual": 0.00010500183185951632,
+                "energy_residual": 2.439304022065214e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.04290890785647,
+                "pressure_converged": true
+              }
+            ]
+          },
+          {
+            "t_eff": 20.682208448979203,
+            "viscosity": 0.01910683895686031,
+            "converged": true,
+            "iterations": 9,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 5.776589069067813e-05,
+            "fixed_point_converged": true,
+            "energy_residual": 6.1181240683374206e-15,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 20.0,
+            "raw_temperature_max": 21.1873912855314,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.017974050948789184,
+                "fixed_point_residual": 0.035625035390068324,
+                "energy_residual": 5.98147304318566e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.20916975207087,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.008703292703578296,
+                "fixed_point_residual": 0.01732945169805525,
+                "energy_residual": 9.625798204176674e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.198057920894012,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.004243671424630922,
+                "fixed_point_residual": 0.008468840508806865,
+                "energy_residual": 4.283282443125142e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.192622509857458,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.0020761442458539373,
+                "fixed_point_residual": 0.004147840582923887,
+                "energy_residual": 4.731516103709426e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.18995110681207,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.001017335403827811,
+                "fixed_point_residual": 0.0020336005198753893,
+                "energy_residual": 5.962576170127757e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.188635121195905,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.0004988672079216996,
+                "fixed_point_residual": 0.000997476784140035,
+                "energy_residual": 5.177620143480987e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.187986114359905,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.0002447003234073772,
+                "fixed_point_residual": 0.0004893386280916201,
+                "energy_residual": 1.0360416322131723e-14,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.187665871921006,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 0.00012003873844834558,
+                "fixed_point_residual": 0.00024006254872332134,
+                "energy_residual": 5.613269687217791e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.187507814652687,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 9,
+                "relax": 0.5,
+                "step_residual": 5.888438907077539e-05,
+                "fixed_point_residual": 0.00011776518546446901,
+                "energy_residual": 4.3903938942320794e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.18742979676742,
+                "pressure_converged": true
+              }
+            ]
+          },
+          {
+            "t_eff": 20.286611914035067,
+            "viscosity": 0.019333937419901494,
+            "converged": true,
+            "iterations": 8,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 6.0600881225563e-05,
+            "fixed_point_converged": true,
+            "energy_residual": 2.4232800477744185e-15,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 20.0,
+            "raw_temperature_max": 20.557806411605988,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.008401194836914169,
+                "fixed_point_residual": 0.016731809599140463,
+                "energy_residual": 5.088299442382901e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.562445585359576,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.00413931837600296,
+                "fixed_point_residual": 0.00826135763011851,
+                "energy_residual": 5.289597858564133e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.560097813110094,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.002045993563218009,
+                "fixed_point_residual": 0.004087747874379253,
+                "energy_residual": 3.701392582489825e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.558935418589126,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.0010128903428959408,
+                "fixed_point_residual": 0.002024739552446569,
+                "energy_residual": 2.4993448610828824e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.558358674622614,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.0005018268837195891,
+                "fixed_point_residual": 0.0010033979465670355,
+                "energy_residual": 4.196554688594931e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.558072208507795,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.0002487170047921348,
+                "fixed_point_residual": 0.0004973711371117279,
+                "energy_residual": 4.844529069682203e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.55792984769482,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.0001232909352637933,
+                "fixed_point_residual": 0.00024656641721214307,
+                "energy_residual": 5.81483407915073e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.55785908266503,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 6.112069239260762e-05,
+                "fixed_point_residual": 0.00012223758647543598,
+                "energy_residual": 3.1500776688095065e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.557823902296267,
+                "pressure_converged": true
+              }
+            ]
+          },
+          {
+            "t_eff": 21.2057361477943,
+            "viscosity": 0.018814056183525038,
+            "converged": true,
+            "iterations": 10,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 5.228883198061977e-05,
+            "fixed_point_converged": true,
+            "energy_residual": 3.993121664265786e-15,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 20.0,
+            "raw_temperature_max": 23.02056682736744,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.046275789536006376,
+                "fixed_point_residual": 0.090410130374832,
+                "energy_residual": 4.659311270282641e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.158715792777546,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.02131453722610906,
+                "fixed_point_residual": 0.042152721338624764,
+                "energy_residual": 6.105003540746954e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.086175258034174,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.01000488061232547,
+                "fixed_point_residual": 0.019902407516361173,
+                "energy_residual": 3.635866753723859e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.051974370754813,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.004737275268700312,
+                "fixed_point_residual": 0.009450220896931323,
+                "energy_residual": 2.7860282263952093e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.035638558929726,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.0022517132074595593,
+                "fixed_point_residual": 0.004497901306670531,
+                "energy_residual": 2.724276123737962e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.027787894519143,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.0010718932644077012,
+                "fixed_point_residual": 0.0021425314104703205,
+                "energy_residual": 4.522043419225783e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.0240043401765,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.0005104498596198593,
+                "fixed_point_residual": 0.0010206147509071335,
+                "energy_residual": 3.9916545467884755e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.022178598757716,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 0.00024303889830891754,
+                "fixed_point_residual": 0.0004860131591230483,
+                "energy_residual": 6.0552123639199914e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.021297150646177,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 9,
+                "relax": 0.5,
+                "step_residual": 0.00011566343825941967,
+                "fixed_point_residual": 0.00023131223316251128,
+                "energy_residual": 3.6601005227046155e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.020871538493626,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 10,
+                "relax": 0.5,
+                "step_residual": 5.501060427071814e-05,
+                "fixed_point_residual": 0.00011001789573307532,
+                "energy_residual": 4.259229795404154e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.02066603765788,
+                "pressure_converged": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "converged": true,
+        "pads": [
+          {
+            "t_eff": 20.418841707681175,
+            "viscosity": 0.01925774574610376,
+            "converged": true,
+            "iterations": 9,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 5.106426655595205e-05,
+            "fixed_point_converged": true,
+            "energy_residual": 3.391019100309737e-15,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 20.0,
+            "raw_temperature_max": 21.028930265880827,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.015567216184493013,
+                "fixed_point_residual": 0.030892094149251564,
+                "energy_residual": 2.798272064949269e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.045977178136596,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.007565205875916361,
+                "fixed_point_residual": 0.015072274374771356,
+                "energy_residual": 3.0408800336329867e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.0372897838541,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.003698643676694551,
+                "fixed_point_residual": 0.007383283443999448,
+                "energy_residual": 3.2152435158483583e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.0330334674203,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.0018135565369650987,
+                "fixed_point_residual": 0.0036237334065393444,
+                "energy_residual": 5.735624153297766e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.030939417761907,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.0008904827853814808,
+                "fixed_point_residual": 0.001780149227322288,
+                "energy_residual": 3.796012285508173e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.029907071969106,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.00043752266139461077,
+                "fixed_point_residual": 0.0008748480708541723,
+                "energy_residual": 4.774630998342576e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.029397630397348,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.00021502846837543986,
+                "fixed_point_residual": 0.0004300092708360392,
+                "energy_residual": 3.4925568336920618e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.029146111347448,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 0.00010568970187171314,
+                "fixed_point_residual": 0.0002113678857282522,
+                "energy_residual": 3.133660057142784e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.02902190480774,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 9,
+                "relax": 0.5,
+                "step_residual": 5.194831784752574e-05,
+                "fixed_point_residual": 0.00010389385276269115,
+                "energy_residual": 3.4422301891350885e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.028960562410322,
+                "pressure_converged": true
+              }
+            ]
+          },
+          {
+            "t_eff": 20.685908195023444,
+            "viscosity": 0.01910473753273407,
+            "converged": true,
+            "iterations": 9,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 5.9635788632648695e-05,
+            "fixed_point_converged": true,
+            "energy_residual": 6.279817521092238e-15,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 20.0,
+            "raw_temperature_max": 21.226398102943296,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.018557335074529974,
+                "fixed_point_residual": 0.036770295463991305,
+                "energy_residual": 5.659366803769057e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.248778849206214,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.00898259075142389,
+                "fixed_point_residual": 0.017882968919788824,
+                "energy_residual": 6.5989567795134724e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.237361186476488,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.004379314718903762,
+                "fixed_point_residual": 0.008738907911015722,
+                "energy_residual": 5.167758365751888e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.231775760885853,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.0021424759180503662,
+                "fixed_point_residual": 0.00428021028637452,
+                "energy_residual": 9.098591134453489e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.229030166023573,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.0010498795257769349,
+                "fixed_point_residual": 0.002098617936187319,
+                "energy_residual": 4.700945649298373e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.227677339846345,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.0005148583941161853,
+                "fixed_point_residual": 0.0010294420630255778,
+                "energy_residual": 5.489882243029757e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.227010003603713,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.00025256288151676877,
+                "fixed_point_residual": 0.0005050596185302014,
+                "energy_residual": 4.422580751367664e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.22668063303184,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 0.00012390537490416435,
+                "fixed_point_residual": 0.00024779482593321843,
+                "energy_residual": 6.064668342856822e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.22651802787425,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 9,
+                "relax": 0.5,
+                "step_residual": 6.0785883393172525e-05,
+                "fixed_point_residual": 0.00012156793386589679,
+                "energy_residual": 4.709590859471875e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.226437743648876,
+                "pressure_converged": true
+              }
+            ]
+          },
+          {
+            "t_eff": 20.286243856088785,
+            "viscosity": 0.01933414710445409,
+            "converged": true,
+            "iterations": 8,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 6.127551103448846e-05,
+            "fixed_point_converged": true,
+            "energy_residual": 7.207349826165392e-15,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 20.0,
+            "raw_temperature_max": 20.56449019013625,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.008502188461970187,
+                "fixed_point_residual": 0.016932089715298,
+                "energy_residual": 4.782368930692163e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.56923588320609,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.00418837624378458,
+                "fixed_point_residual": 0.008359059563434119,
+                "energy_residual": 2.8925597484344955e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.566833908165044,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.0020699761411351793,
+                "fixed_point_residual": 0.004135612405558797,
+                "energy_residual": 3.2267807723970992e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.56564484953341,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.0010246512136911662,
+                "fixed_point_residual": 0.0020482367878571707,
+                "energy_residual": 4.445594720888621e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.56505494629685,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.0005076029701472989,
+                "fixed_point_residual": 0.0010149441470634517,
+                "energy_residual": 3.3981441716989607e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.56476197551182,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.0002515557552319783,
+                "fixed_point_residual": 0.0005030471820764323,
+                "energy_residual": 4.4521123599566995e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.564616396922933,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.00012468648467255485,
+                "fixed_point_residual": 0.0002493571610883406,
+                "energy_residual": 6.639293511226733e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.564544039504494,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 6.180681296784874e-05,
+                "fixed_point_residual": 0.00012360974109702167,
+                "energy_residual": 4.9395764772013285e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.564508070967847,
+                "pressure_converged": true
+              }
+            ]
+          },
+          {
+            "t_eff": 21.157104809225032,
+            "viscosity": 0.018840899974498546,
+            "converged": true,
+            "iterations": 10,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 5.2118221697240194e-05,
+            "fixed_point_converged": true,
+            "energy_residual": 2.998195582506776e-15,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 20.0,
+            "raw_temperature_max": 23.02904288165211,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.04643269126153832,
+                "fixed_point_residual": 0.09070938770528711,
+                "energy_residual": 4.207625445053399e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.16968434682788,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.021368325664291716,
+                "fixed_point_residual": 0.04225781219734406,
+                "energy_residual": 2.7591983495697417e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.095756888728125,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.010022448848947171,
+                "fixed_point_residual": 0.019937142290782577,
+                "energy_residual": 4.16871838168478e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.0609407997582,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.004742196372077318,
+                "fixed_point_residual": 0.009460006495321683,
+                "energy_residual": 2.722545933702065e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.044331033718723,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.002252510651131197,
+                "fixed_point_residual": 0.004499490874608456,
+                "energy_residual": 4.7227828388612155e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.036358746760357,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.0010715662509223223,
+                "fixed_point_residual": 0.0021418778285164494,
+                "energy_residual": 2.929264402817933e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.032521439502634,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.000509969346187041,
+                "fixed_point_residual": 0.0010196541875998198,
+                "energy_residual": 5.328134952478384e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.0306720868797,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 0.00024266089019532483,
+                "fixed_point_residual": 0.00048525732736066386,
+                "energy_residual": 6.1285943359125634e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.02978034670526,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 9,
+                "relax": 0.5,
+                "step_residual": 0.00011541510168019892,
+                "fixed_point_residual": 0.00023081561909942658,
+                "energy_residual": 3.730818191094433e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.029350289825693,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 10,
+                "relax": 0.5,
+                "step_residual": 5.486117749687908e-05,
+                "fixed_point_residual": 0.00010971905931948338,
+                "energy_residual": 2.998124336969068e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.029142891089432,
+                "pressure_converged": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "converged": true,
+        "pads": [
+          {
+            "t_eff": 20.411784868000435,
+            "viscosity": 0.01926178561686477,
+            "converged": true,
+            "iterations": 9,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 5.0154924713385896e-05,
+            "fixed_point_converged": true,
+            "energy_residual": 4.050453593743041e-15,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 20.0,
+            "raw_temperature_max": 21.006613066154408,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.015226241393015748,
+                "fixed_point_residual": 0.030220644359073717,
+                "energy_residual": 3.638298484719726e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.022890059032925,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.007404409322654148,
+                "fixed_point_residual": 0.014753145677849775,
+                "energy_residual": 3.4841440342818493e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.014598575602978,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.0036219371408419063,
+                "fixed_point_residual": 0.0072304521003332956,
+                "energy_residual": 1.8055944300051396e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.01053415875504,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.001776766730341418,
+                "fixed_point_residual": 0.0035502914494850504,
+                "energy_residual": 4.606831731684251e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.00853369734054,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.0008727965453948665,
+                "fixed_point_residual": 0.0017448093492100848,
+                "energy_residual": 3.4738117247461233e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.007547129958912,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.0004290133610511998,
+                "fixed_point_residual": 0.0008578371918049602,
+                "energy_residual": 4.047438326172887e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.00706011247195,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.000210934277235124,
+                "fixed_point_residual": 0.0004218227167260351,
+                "energy_residual": 3.945241961843513e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.006819584743962,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 0.00010372052282379226,
+                "fixed_point_residual": 0.00020742996021408744,
+                "energy_residual": 2.0249324847905333e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.006700767127853,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 9,
+                "relax": 0.5,
+                "step_residual": 5.100175199422681e-05,
+                "fixed_point_residual": 0.0001020008233394816,
+                "energy_residual": 3.323289746614381e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.00664206707747,
+                "pressure_converged": true
+              }
+            ]
+          },
+          {
+            "t_eff": 20.69908890944958,
+            "viscosity": 0.01909726109945952,
+            "converged": true,
+            "iterations": 9,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 6.120762933600682e-05,
+            "fixed_point_converged": true,
+            "energy_residual": 5.524557967044353e-15,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 20.0,
+            "raw_temperature_max": 21.272631662404077,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.019271744823597756,
+                "fixed_point_residual": 0.0381720894986499,
+                "energy_residual": 5.067602955592735e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.297324384379674,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.00931238245386284,
+                "fixed_point_residual": 0.018536340345152967,
+                "energy_residual": 4.1800358973845584e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.28471175154885,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.004533626405293673,
+                "fixed_point_residual": 0.009046094243016436,
+                "energy_residual": 8.8524040438263e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.278550568653777,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.0022151024657520854,
+                "fixed_point_residual": 0.004425130188481465,
+                "energy_residual": 6.4904928898359175e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.275525616140012,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.0010841286766695897,
+                "fixed_point_residual": 0.002167038969365696,
+                "energy_residual": 5.514020883629376e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.274036795058638,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.000531009402741246,
+                "fixed_point_residual": 0.0010617261778819221,
+                "energy_residual": 7.64243633984199e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.273303154214183,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.0002601710829184555,
+                "fixed_point_residual": 0.0005202718799209347,
+                "energy_residual": 7.221402924946932e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.27294143620449,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 0.0001274832505818738,
+                "fixed_point_residual": 0.0002549496211081678,
+                "energy_residual": 6.514994000561699e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.272763046861428,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 9,
+                "relax": 0.5,
+                "step_residual": 6.246486212379113e-05,
+                "fixed_point_residual": 0.00012492567105959758,
+                "energy_residual": 7.153177994937904e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.27267506075745,
+                "pressure_converged": true
+              }
+            ]
+          },
+          {
+            "t_eff": 20.288164089931037,
+            "viscosity": 0.019333039236127326,
+            "converged": true,
+            "iterations": 8,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 6.149512922244017e-05,
+            "fixed_point_converged": true,
+            "energy_residual": 2.6794355765533496e-15,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 20.0,
+            "raw_temperature_max": 20.566675161282607,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.008535215220033966,
+                "fixed_point_residual": 0.016997580541215605,
+                "energy_residual": 6.073380979333799e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.571456584569994,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.0042044111676794935,
+                "fixed_point_residual": 0.008390993085608263,
+                "energy_residual": 4.5918669542915035e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.56903646015502,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.0020778112628799593,
+                "fixed_point_residual": 0.004151249515600448,
+                "energy_residual": 3.558782396575311e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.567838456922512,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.0010284915920610017,
+                "fixed_point_residual": 0.0020559094796176016,
+                "energy_residual": 3.3227115023160294e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.567244131009392,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.000509488091860765,
+                "fixed_point_residual": 0.0010187124261220792,
+                "energy_residual": 3.73158279253648e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.566948969890312,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.00025248170431487805,
+                "fixed_point_residual": 0.0005048986016738361,
+                "energy_residual": 3.5710785710545594e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.566802305681954,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.00012514141010623912,
+                "fixed_point_residual": 0.00025026689536165273,
+                "energy_residual": 4.1402042991693765e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.566729409982557,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 6.203032974006925e-05,
+                "fixed_point_residual": 0.00012405674623825697,
+                "energy_residual": 3.572368670241674e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.566693174504305,
+                "pressure_converged": true
+              }
+            ]
+          },
+          {
+            "t_eff": 21.08777590130719,
+            "viscosity": 0.018879620939307094,
+            "converged": true,
+            "iterations": 10,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 5.246177922190575e-05,
+            "fixed_point_converged": true,
+            "energy_residual": 2.7513101288316375e-15,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 20.0,
+            "raw_temperature_max": 23.128107249625284,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.04802072748506821,
+                "fixed_point_residual": 0.09373546470194152,
+                "energy_residual": 3.620217529422142e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.280801133076444,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.022016360227077748,
+                "fixed_point_residual": 0.04352354958075207,
+                "energy_residual": 6.517312088114041e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.20030429282221,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.010295512122018312,
+                "fixed_point_residual": 0.02047704381701666,
+                "energy_residual": 4.747049129453005e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.162527294492985,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.0048584125505096365,
+                "fixed_point_residual": 0.009691159112958982,
+                "energy_residual": 2.7414894977835825e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.14455961817276,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.002301870476343387,
+                "fixed_point_residual": 0.00459794891548382,
+                "energy_residual": 3.204296187244036e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.1359598566398,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.001092327804128651,
+                "fixed_point_residual": 0.0021833480239006275,
+                "energy_residual": 2.7490107930038292e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.131831750440828,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.0005185626017843476,
+                "fixed_point_residual": 0.0010368301598906377,
+                "energy_residual": 4.7801434476638174e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.12984753160713,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 0.00024613570506030135,
+                "fixed_point_residual": 0.0004922049011335385,
+                "energy_residual": 2.1613512024475495e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.128893265537332,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 9,
+                "relax": 0.5,
+                "step_residual": 0.00011677365529400019,
+                "fixed_point_residual": 0.0002335323365741624,
+                "energy_residual": 4.126649503905255e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.12843424687167,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 10,
+                "relax": 0.5,
+                "step_residual": 5.536574701872703e-05,
+                "fixed_point_residual": 0.00011072812747704043,
+                "energy_residual": 2.1616893664147395e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.128213449268173,
+                "pressure_converged": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "converged": true,
+        "pads": [
+          {
+            "t_eff": 20.404972055521934,
+            "viscosity": 0.0192656872794913,
+            "converged": true,
+            "iterations": 9,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 4.92789185074213e-05,
+            "fixed_point_converged": true,
+            "energy_residual": 3.4633152055622343e-15,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 20.0,
+            "raw_temperature_max": 20.985339163779592,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.014901399590736069,
+                "fixed_point_residual": 0.029580747471708843,
+                "energy_residual": 1.8392407182599e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.000902725438237,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.007250989504234382,
+                "fixed_point_residual": 0.014448606839663872,
+                "energy_residual": 1.5536714120330535e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.99297784785304,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.0035486569714296566,
+                "fixed_point_residual": 0.007084435692546294,
+                "energy_residual": 3.85812936265723e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.989091275438287,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.0017415793413200137,
+                "fixed_point_residual": 0.0034800455738865166,
+                "energy_residual": 3.661637093622208e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.987177607620104,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.0008558614557022826,
+                "fixed_point_residual": 0.0017109697436732136,
+                "energy_residual": 2.6197077869512925e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.986233521506392,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.00042085616272858353,
+                "fixed_point_residual": 0.0008415300473532316,
+                "energy_residual": 2.4644971276080533e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.985767325357056,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.0002070049197598658,
+                "fixed_point_residual": 0.0004139657214410612,
+                "energy_residual": 1.5737036769160525e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.985537009275596,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 0.00010182835001415195,
+                "fixed_point_residual": 0.00020364602214344553,
+                "energy_residual": 2.6233489763643275e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.985423201207375,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 9,
+                "relax": 0.5,
+                "step_residual": 5.009106799592937e-05,
+                "fixed_point_residual": 0.0001001795518645022,
+                "energy_residual": 1.836519994612838e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.98536695890673,
+                "pressure_converged": true
+              }
+            ]
+          },
+          {
+            "t_eff": 20.704276803200987,
+            "viscosity": 0.019094321594160513,
+            "converged": true,
+            "iterations": 9,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 6.37196203386784e-05,
+            "fixed_point_converged": true,
+            "energy_residual": 5.7630958236175245e-15,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 20.0,
+            "raw_temperature_max": 21.331448581261206,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.02016089849567602,
+                "fixed_point_residual": 0.03991533516319889,
+                "energy_residual": 5.027972441695698e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.357793529021798,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.009731622045194024,
+                "fixed_point_residual": 0.019366591009811075,
+                "energy_residual": 8.848226715049856e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.344330572612908,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.004734335390489603,
+                "fixed_point_residual": 0.009445566195080869,
+                "energy_residual": 5.6468343807423066e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.33775797093175,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.002311901824150112,
+                "fixed_point_residual": 0.004618267043022525,
+                "energy_residual": 5.320325166102216e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.334532442696155,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.001130975876696943,
+                "fixed_point_residual": 0.0022606235861108224,
+                "energy_residual": 4.770016452138726e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.332945477244714,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.0005537165258272781,
+                "fixed_point_residual": 0.0011071143154609568,
+                "energy_residual": 6.460024213374627e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.332163728867897,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.0002711837720562049,
+                "fixed_point_residual": 0.0005422910489685012,
+                "energy_residual": 6.814466524357819e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.331778410770355,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 0.0001328248506709383,
+                "fixed_point_residual": 0.0002656313449350262,
+                "energy_residual": 4.989114509121117e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.331588439873595,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 9,
+                "relax": 0.5,
+                "step_residual": 6.505541410701126e-05,
+                "fixed_point_residual": 0.00013010642412635104,
+                "energy_residual": 4.357208746956745e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 21.331494769505678,
+                "pressure_converged": true
+              }
+            ]
+          },
+          {
+            "t_eff": 20.290112330030702,
+            "viscosity": 0.019331915319457667,
+            "converged": true,
+            "iterations": 8,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 6.172834806891863e-05,
+            "fixed_point_converged": true,
+            "energy_residual": 4.395966649951326e-15,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 20.0,
+            "raw_temperature_max": 20.568997686388432,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.008570323913684993,
+                "fixed_point_residual": 0.01706719737538533,
+                "energy_residual": 3.605284745608143e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.57381735527484,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.004221453995751549,
+                "fixed_point_residual": 0.008424933268466,
+                "energy_residual": 3.95759540910351e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.57137780021596,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.002086137680548732,
+                "fixed_point_residual": 0.004167866999897167,
+                "energy_residual": 3.3247484016441582e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.57017022286998,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.0010325722472275156,
+                "fixed_point_residual": 0.0020640621865228304,
+                "energy_residual": 3.331358867338216e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.56957116390698,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.0005114909101229632,
+                "fixed_point_residual": 0.0010227159674472835,
+                "energy_residual": 3.578639889595963e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.569273659165127,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.0002534653459287298,
+                "fixed_point_residual": 0.0005068653745362853,
+                "energy_residual": 3.336270785771168e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.569125833566783,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.00012562462276469391,
+                "fixed_point_residual": 0.0002512331963565353,
+                "energy_residual": 3.90682405188096e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.56905236211798,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 6.226771666695844e-05,
+                "fixed_point_residual": 0.00012453148980963482,
+                "energy_residual": 5.453930153165407e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 20.569015841166546,
+                "pressure_converged": true
+              }
+            ]
+          },
+          {
+            "t_eff": 21.06686190442888,
+            "viscosity": 0.01889144453513262,
+            "converged": true,
+            "iterations": 10,
+            "relax": 0.5,
+            "relax_history": [],
+            "adaptive_damp_enabled": false,
+            "solver_used": "direct",
+            "newton_iterations": 0,
+            "newton_line_search_steps": 0,
+            "fixed_point_residual": 5.2255875099805635e-05,
+            "fixed_point_converged": true,
+            "energy_residual": 2.6438573383740082e-15,
+            "energy_converged": true,
+            "pressure_converged": true,
+            "temperature_clip_count": 0,
+            "raw_temperature_min": 20.0,
+            "raw_temperature_max": 23.16344733938232,
+            "failure_reason": "",
+            "residual_history": [
+              {
+                "iteration": 1,
+                "relax": 0.5,
+                "step_residual": 0.04861675031220454,
+                "fixed_point_residual": 0.09486991221349003,
+                "energy_residual": 2.122015209818419e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.32255340672656,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 2,
+                "relax": 0.5,
+                "step_residual": 0.022244446612622565,
+                "fixed_point_residual": 0.04396879219838292,
+                "energy_residual": 3.6176333670856975e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.2385326335234,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 3,
+                "relax": 0.5,
+                "step_residual": 0.010384266587293585,
+                "fixed_point_residual": 0.020652476249401305,
+                "energy_residual": 6.014777804291952e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.199181384449908,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 4,
+                "relax": 0.5,
+                "step_residual": 0.0048924696263708415,
+                "fixed_point_residual": 0.009758886310314161,
+                "energy_residual": 3.5333054642407145e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.180499003310477,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 5,
+                "relax": 0.5,
+                "step_residual": 0.002314412811429504,
+                "fixed_point_residual": 0.004622964227735471,
+                "energy_residual": 2.445933753035505e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.17157267307777,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 6,
+                "relax": 0.5,
+                "step_residual": 0.0010965912695437635,
+                "fixed_point_residual": 0.002191863340461655,
+                "energy_residual": 3.9300880308288675e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.16729508212256,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 7,
+                "relax": 0.5,
+                "step_residual": 0.0005197852738062019,
+                "fixed_point_residual": 0.0010392737971982762,
+                "energy_residual": 3.287331386559625e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.16524247337209,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 8,
+                "relax": 0.5,
+                "step_residual": 0.0002463340241086287,
+                "fixed_point_residual": 0.0004926013613664154,
+                "energy_residual": 5.7380115254825605e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.164256973187833,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 9,
+                "relax": 0.5,
+                "step_residual": 0.00011668525389401791,
+                "fixed_point_residual": 0.0002333555405748476,
+                "energy_residual": 4.5135407084355e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.16378372504168,
+                "pressure_converged": true
+              },
+              {
+                "iteration": 10,
+                "relax": 0.5,
+                "step_residual": 5.5236571109797445e-05,
+                "fixed_point_residual": 0.00011046978779512878,
+                "energy_residual": 2.3213746022589186e-15,
+                "temperature_clip_count": 0,
+                "raw_temperature_min": 20.0,
+                "raw_temperature_max": 23.163556464355825,
+                "pressure_converged": true
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "generated_at_utc": "2026-11-09T06:39:07.447276+00:00",
+  "source_sha256": {
+    "ALB/physics/thermal/solver.py": "71b065b782f4943b78fb1ffb31006e8870d4e140efc84ee7274f2bc0537c2092",
+    "ALB/dynamics/predictor_corrector.py": "5f4d06552c924b8d6e1a3bbbdf6bfd8745cfc61abef3ca3d94a95b468dcb0b7d"
+  },
+  "environment": {
+    "python": "3.10.17",
+    "numpy": "1.24.3",
+    "scipy": "1.10.1"
+  },
+  "npz_sha256": "2ddc9d5422958f8e7af71e259696351cb1d6e2463a1e2c03b9610b1e1f3a8874",
+  "arrays": {
+    "single.0.force": [
+      2
+    ],
+    "single.0.pad0.temperature_field": [
+      6,
+      4
+    ],
+    "single.0.pad0.viscosity_field_grid": [
+      6,
+      4
+    ],
+    "single.0.pad0.pressure_field": [
+      6,
+      4
+    ],
+    "single.0.pad0.viscosity": [
+      24
+    ],
+    "active.0.force": [
+      2
+    ],
+    "active.0.pad0.temperature_field": [
+      11,
+      6
+    ],
+    "active.0.pad0.viscosity_field_grid": [
+      11,
+      6
+    ],
+    "active.0.pad0.pressure_field": [
+      11,
+      6
+    ],
+    "active.0.pad0.viscosity": [
+      66
+    ],
+    "active.0.pad1.temperature_field": [
+      11,
+      6
+    ],
+    "active.0.pad1.viscosity_field_grid": [
+      11,
+      6
+    ],
+    "active.0.pad1.pressure_field": [
+      11,
+      6
+    ],
+    "active.0.pad1.viscosity": [
+      66
+    ],
+    "active.0.pad2.temperature_field": [
+      11,
+      6
+    ],
+    "active.0.pad2.viscosity_field_grid": [
+      11,
+      6
+    ],
+    "active.0.pad2.pressure_field": [
+      11,
+      6
+    ],
+    "active.0.pad2.viscosity": [
+      66
+    ],
+    "active.0.pad3.temperature_field": [
+      11,
+      6
+    ],
+    "active.0.pad3.viscosity_field_grid": [
+      11,
+      6
+    ],
+    "active.0.pad3.pressure_field": [
+      11,
+      6
+    ],
+    "active.0.pad3.viscosity": [
+      66
+    ],
+    "active.1.force": [
+      2
+    ],
+    "active.1.pad0.temperature_field": [
+      11,
+      6
+    ],
+    "active.1.pad0.viscosity_field_grid": [
+      11,
+      6
+    ],
+    "active.1.pad0.pressure_field": [
+      11,
+      6
+    ],
+    "active.1.pad0.viscosity": [
+      66
+    ],
+    "active.1.pad1.temperature_field": [
+      11,
+      6
+    ],
+    "active.1.pad1.viscosity_field_grid": [
+      11,
+      6
+    ],
+    "active.1.pad1.pressure_field": [
+      11,
+      6
+    ],
+    "active.1.pad1.viscosity": [
+      66
+    ],
+    "active.1.pad2.temperature_field": [
+      11,
+      6
+    ],
+    "active.1.pad2.viscosity_field_grid": [
+      11,
+      6
+    ],
+    "active.1.pad2.pressure_field": [
+      11,
+      6
+    ],
+    "active.1.pad2.viscosity": [
+      66
+    ],
+    "active.1.pad3.temperature_field": [
+      11,
+      6
+    ],
+    "active.1.pad3.viscosity_field_grid": [
+      11,
+      6
+    ],
+    "active.1.pad3.pressure_field": [
+      11,
+      6
+    ],
+    "active.1.pad3.viscosity": [
+      66
+    ],
+    "active.2.force": [
+      2
+    ],
+    "active.2.pad0.temperature_field": [
+      11,
+      6
+    ],
+    "active.2.pad0.viscosity_field_grid": [
+      11,
+      6
+    ],
+    "active.2.pad0.pressure_field": [
+      11,
+      6
+    ],
+    "active.2.pad0.viscosity": [
+      66
+    ],
+    "active.2.pad1.temperature_field": [
+      11,
+      6
+    ],
+    "active.2.pad1.viscosity_field_grid": [
+      11,
+      6
+    ],
+    "active.2.pad1.pressure_field": [
+      11,
+      6
+    ],
+    "active.2.pad1.viscosity": [
+      66
+    ],
+    "active.2.pad2.temperature_field": [
+      11,
+      6
+    ],
+    "active.2.pad2.viscosity_field_grid": [
+      11,
+      6
+    ],
+    "active.2.pad2.pressure_field": [
+      11,
+      6
+    ],
+    "active.2.pad2.viscosity": [
+      66
+    ],
+    "active.2.pad3.temperature_field": [
+      11,
+      6
+    ],
+    "active.2.pad3.viscosity_field_grid": [
+      11,
+      6
+    ],
+    "active.2.pad3.pressure_field": [
+      11,
+      6
+    ],
+    "active.2.pad3.viscosity": [
+      66
+    ],
+    "active.3.force": [
+      2
+    ],
+    "active.3.pad0.temperature_field": [
+      11,
+      6
+    ],
+    "active.3.pad0.viscosity_field_grid": [
+      11,
+      6
+    ],
+    "active.3.pad0.pressure_field": [
+      11,
+      6
+    ],
+    "active.3.pad0.viscosity": [
+      66
+    ],
+    "active.3.pad1.temperature_field": [
+      11,
+      6
+    ],
+    "active.3.pad1.viscosity_field_grid": [
+      11,
+      6
+    ],
+    "active.3.pad1.pressure_field": [
+      11,
+      6
+    ],
+    "active.3.pad1.viscosity": [
+      66
+    ],
+    "active.3.pad2.temperature_field": [
+      11,
+      6
+    ],
+    "active.3.pad2.viscosity_field_grid": [
+      11,
+      6
+    ],
+    "active.3.pad2.pressure_field": [
+      11,
+      6
+    ],
+    "active.3.pad2.viscosity": [
+      66
+    ],
+    "active.3.pad3.temperature_field": [
+      11,
+      6
+    ],
+    "active.3.pad3.viscosity_field_grid": [
+      11,
+      6
+    ],
+    "active.3.pad3.pressure_field": [
+      11,
+      6
+    ],
+    "active.3.pad3.viscosity": [
+      66
+    ]
+  }
+}

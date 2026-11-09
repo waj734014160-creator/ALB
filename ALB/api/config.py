@@ -295,6 +295,16 @@ def _validate_thermal(value: Any) -> None:
         return
     thermal = _require_mapping(value, "spec.thermal")
     _reject_unknown(thermal, _THERMAL_FIELDS, "spec.thermal")
+    from ALB.config.convergence import validate_thermal_convergence
+
+    try:
+        validate_thermal_convergence(
+            thermal.get("convergence"),
+            heat_partition_steps=thermal.get("heat_partition_steps"),
+            iter_method=thermal.get("iter_method", "direct"),
+        )
+    except (ValueError, TypeError, OSError) as exc:
+        raise ConfigurationError(f"spec.thermal: {exc}") from exc
     transient = thermal.get("transient_enabled", False)
     if not isinstance(transient, (bool, np.bool_)):
         raise ConfigurationError(

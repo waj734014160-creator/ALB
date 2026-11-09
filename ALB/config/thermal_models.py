@@ -1,7 +1,7 @@
 """Domain configuration models split from the historical monolith."""
 
 from dataclasses import dataclass, fields
-from typing import Optional
+from typing import Optional, Union, Mapping, Any
 
 import numpy as np
 
@@ -10,6 +10,7 @@ from ALB.core.numerics.damping import (
     normalize_adaptive_damp_config,
 )
 from .common_models import ConfigData
+from .convergence import validate_thermal_convergence
 
 _THERMAL_ITER_METHODS = {"direct", "newton", "direct_then_newton"}
 
@@ -103,7 +104,14 @@ class ThermalConfig(ConfigData):
     heat_partition_steps: Optional[tuple] = None
     """Optional heat-partition continuation schedule ending at heat_partition."""
 
+    convergence: Optional[Union[str, Mapping[str, Any]]] = None
+    """Named or inline direct-THD strategy; None preserves the legacy solver."""
+
     def __post_init__(self):
+        validate_thermal_convergence(
+            self.convergence, heat_partition_steps=self.heat_partition_steps,
+            iter_method=self.iter_method,
+        )
         if not isinstance(self.transient_enabled, bool):
             raise TypeError("transient_enabled must be a bool")
         self.adaptive_damp = normalize_adaptive_damp_config(self.adaptive_damp)

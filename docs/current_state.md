@@ -2,6 +2,36 @@
 
 参考来源：当前 Git 工作树、`pyproject.toml`、源码、版本验收报告和本次文档检查。
 
+## 2026-11-09 THD 收敛策略组
+
+本次在保留既有 67 项未提交改动的基础上实现可选 THD 策略组。
+由于执行工具拒绝写入主工作树，修改与验证先在论文任务
+`未收敛分类_20261109/strategy_test/alb_impl/ALB_MAIN/` 隔离副本完成；
+主工作树的实际应用状态记录在该任务的 `alb_impl/apply_status.json`，
+尚未应用时，以下内容不代表主工作树配置已经启用。
+
+| 项目 | 改动与验证 |
+| --- | --- |
+| 共享加速器 | IQN-ILS 及 QR/参数依赖移至 `core/numerics/acceleration.py`；原 dynamics 名称兼容；`max_columns=None` 保留原算术。 |
+| 配置 | `thermal.convergence` 接受 null、名称或严格 mapping。名称先查 `ALB_CONVERGENCE_PROFILES`，再查仓库 `paper_config/convergence.json5`；记录有效内容 SHA-256。 |
+| 执行 | 保留 Picard 循环；新增对数黏度 Anderson、限幅/增长重启、最小残差场回退和收敛场暖启动；压力控制通过 finally 恢复。 |
+| 生命周期 | 暖启动场纳入 checkpoint/restore 和 owner reset；偏心率超阈值每个运行时对象仅警告一次。 |
+| paper_config | 两处 thermal 引用 `thd_robust_v1`；share 内嵌热导率 0.13、黏度上限 2.0；顶层压力设置仍为 1e-6/60。 |
+| 精确回归 | 改动前冻结的 THD 73 个数组和预测校正 34 个数组逐字节相同；legacy 3 点复现存档，robust 4 点与原型轨迹力差均为 0 N。 |
+| 最终测试 | 新增测试/精确回归 44 项，相关 thermal/预测校正/分层 96 项，扩展热模型 183 项及 10 个子测试，API/文档 39 项；合计 362 项通过、零失败，另 10 个子测试通过。四类生成器 --check 和 MkDocs strict 通过。 |
+| 范围 | 按用户新决定排除 3 个偏心率超过 0.9 的点；4.4 范围为供油温度不高于 40 ℃、转速不低于 1500 r/min。 |
+
+兼容说明：无 fallback 的纯 Picard 继续返回原循环末场，包括未收敛输出，
+以复现 legacy 存档；其他策略链失败时重新求值最小残差场。
+启用策略只支持 `iter_method="direct"`，并要求 `heat_partition_steps=null`。
+最终数值参考采用本机改动前输出；原仓库 7 个历史预测校正参考在改动前已失败，
+没有覆盖或放宽它们。新增两个模块的类型检查通过（现有环境缺少 json5/scipy stubs）；
+API 的 unused-ignore 诊断也已在改动前源码复现，未为此修改无关代码。
+
+完整证据、逐点表和待核实项见论文任务中的
+`收敛策略组实现报告_20261109.md`。等温压力容差是否收紧仍待用户决定；
+未同步工作站，未修改旧论文结果，未提交 Git。
+
 ## 2026-11-06 Workbench 包级接口交付
 
 本节记录当前未提交工作树为 Windows 桌面工作台增加的包级支持；下方原有

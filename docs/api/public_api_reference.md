@@ -6,7 +6,7 @@
 
 - 包版本：`0.4.7`
 - 公开符号数：`33`
-- 接口表面摘要：`sha256:66a6b7c433d983e7`
+- 接口表面摘要：`sha256:eba550be2787f23a`
 - 重新生成：`python tools/docs/generate_public_api_reference.py`
 - 一致性检查：`python tools/docs/generate_public_api_reference.py --check`
 
@@ -21,13 +21,13 @@
 | `AnalysisResult` | 类 | 分析服务返回的不可变通用结果，保存数值结果、诊断元数据和收敛状态。 | `ALB/api/results.py:175` |
 | `Bearing` | 类 | 单个已构建轴承的用户 facade，负责顺序计算、最新结果读取、诊断和独立分析入口。 | `ALB/api/bearing.py:27` |
 | `BearingAnalysis` | 类 | 基于一个 Bearing 配置执行状态隔离的静平衡、轨迹、动态系数和谐波线性化。 | `ALB/api/analysis.py:1011` |
-| `BearingConfig` | 类 | 严格校验、深度冻结的 0.4 轴承配置，支持安全覆盖、扫描和序列化。 | `ALB/api/config.py:625` |
+| `BearingConfig` | 类 | 严格校验、深度冻结的 0.4 轴承配置，支持安全覆盖、扫描和序列化。 | `ALB/api/config.py:644` |
 | `BearingMount` | 类 | 把一个不可变轴承配置固定挂载到转子节点，并可附加单位和阀芯命令适配器。 | `ALB/api/simulation.py:168` |
 | `BearingResult` | 类 | 一次成功二维轴承计算的不可变结果，包含力、时间、单位、收敛状态和完整诊断。 | `ALB/api/results.py:42` |
 | `BuildError` | 异常 | 配置已经通过校验，但对应 runtime 无法完成装配时抛出的稳定异常。 | `ALB/api/errors.py:26` |
 | `CalculationError` | 异常 | 轴承输入已接受但物理求解失败时抛出的稳定异常，可携带密封失败快照。 | `ALB/api/errors.py:34` |
 | `ConfigurationError` | 异常 | JSON5 文档、程序化配置或跨字段约束不合法时抛出的稳定异常。 | `ALB/api/errors.py:18` |
-| `CouplingIterationWarning` | 异常 | 预测-校正积分器的界面迭代在 max_iterations 内未收敛时发出的 UserWarning（0.4.7）。只在 on_nonconvergence="warn" 时、每次运行第一次不收敛的步发出一次；该步提交最后一次迭代，不收敛步数与最大残差记入 predictor_corrector_diagnostics。 | `ALB/dynamics/predictor_corrector.py:106` |
+| `CouplingIterationWarning` | 异常 | 预测-校正积分器的界面迭代在 max_iterations 内未收敛时发出的 UserWarning（0.4.7）。只在 on_nonconvergence="warn" 时、每次运行第一次不收敛的步发出一次；该步提交最后一次迭代，不收敛步数与最大残差记入 predictor_corrector_diagnostics。 | `ALB/dynamics/predictor_corrector.py:111` |
 | `OperationCancelled` | 异常 | 用户请求停止后，在已完成物理步或分析评估边界抛出的稳定异常。partial_result 保留已完成结果；数值求解失败使用其他异常。 | `ALB/api/errors.py:71` |
 | `OutputCapturePolicy` | 类 | 显式启用额外场与遥测的不可变策略，独立于物理配置和常规 HistoryPolicy。缺省 output_capture=None 完全关闭该采集路径。 | `ALB/api/capture.py:21` |
 | `EllipseTrajectory` | 类 | 二维椭圆轨迹值对象，分别表达中心、半轴、遍历方向、时间相位和空间转角。 | `ALB/api/analysis.py:277` |
@@ -45,7 +45,7 @@
 | `bearing_from_file` | 函数 | 读取严格 0.4 JSON5 轴承文档并一步构建可计算轴承。 | `ALB/api/bearing.py:316` |
 | `build_bearing` | 函数 | 从已验证的不可变配置构建一个可直接计算的轴承 facade。 | `ALB/api/bearing.py:279` |
 | `build_simulation` | 函数 | 从已验证的仿真配置构建一次性转子-轴承仿真对象。 | `ALB/api/simulation.py:1825` |
-| `load_bearing_config` | 函数 | 读取严格 UTF-8 0.4 bearing 文档，安全合并受限 include 并完成校验。 | `ALB/api/config.py:879` |
+| `load_bearing_config` | 函数 | 读取严格 UTF-8 0.4 bearing 文档，安全合并受限 include 并完成校验。 | `ALB/api/config.py:898` |
 | `load_simulation_config` | 函数 | 读取严格 0.4 simulation 文档，并解析转子、挂载轴承、时间网格、载荷和历史策略。 | `ALB/api/simulation.py:1572` |
 | `get_configuration_schema` | 函数 | 返回配置编辑器可读取的独立字段说明，所有类型、单位、默认值、选项和约束均来自包内标准字段定义。 | `ALB/api/schema.py:14` |
 | `read_configuration_document` | 函数 | 只读加载并展开 UTF-8 JSON5 配置及 include，保留请求参数，不构造数值模型或调整转子步长。 | `ALB/api/schema.py:52` |
@@ -1039,7 +1039,7 @@ print(native_document["kind"], resource_root)
 
 严格校验、深度冻结的 0.4 轴承配置，支持安全覆盖、扫描和序列化。
 
-源码：`ALB/api/config.py:625`。
+源码：`ALB/api/config.py:644`。
 
 输入：
 
@@ -1072,7 +1072,7 @@ print(native_document["kind"], resource_root)
     ``docs/api/examples/`` for complete JSON5 documents.
     ```
 
-源码：`ALB/api/config.py:625`。
+源码：`ALB/api/config.py:644`。
 
 公开数据字段：
 
@@ -1088,7 +1088,7 @@ print(native_document["kind"], resource_root)
 
 读取轴承族判别值。
 
-源码：`ALB/api/config.py:667`。
+源码：`ALB/api/config.py:686`。
 
 输出：`str`。返回 liquid_film、active_lubricated、gas_film、multi_pad 或 surrogate。
 
@@ -1104,7 +1104,7 @@ print(native_document["kind"], resource_root)
 
 读取配置声明的单位制字符串。
 
-源码：`ALB/api/config.py:677`。
+源码：`ALB/api/config.py:696`。
 
 输出：`str`。返回 dimensional 或 nondimensional。
 
@@ -1120,7 +1120,7 @@ print(native_document["kind"], resource_root)
 
 读取主动轴承控制模式；非主动或 fixed surrogate 返回 None。
 
-源码：`ALB/api/config.py:687`。
+源码：`ALB/api/config.py:706`。
 
 输出：`str | None`。返回 pid、fuzzy_pid、uncontrolled、external_spool 或 None。
 
@@ -1137,7 +1137,7 @@ print(native_document["kind"], resource_root)
 
 创建调用方可修改的严格 0.4 bearing 文档副本。
 
-源码：`ALB/api/config.py:708`。
+源码：`ALB/api/config.py:727`。
 
 输入：
 
@@ -1158,7 +1158,7 @@ print(native_document["kind"], resource_root)
 
 按点分路径替换字段并重新执行完整校验。
 
-源码：`ALB/api/config.py:722`。
+源码：`ALB/api/config.py:741`。
 
 输入：
 
@@ -1190,7 +1190,7 @@ print(native_document["kind"], resource_root)
 
 对一个点分路径逐值生成已验证配置。
 
-源码：`ALB/api/config.py:758`。
+源码：`ALB/api/config.py:777`。
 
 输入：
 
@@ -2343,7 +2343,7 @@ print(native_document["kind"], resource_root)
 
 读取严格 UTF-8 0.4 bearing 文档，安全合并受限 include 并完成校验。
 
-源码：`ALB/api/config.py:879`。
+源码：`ALB/api/config.py:898`。
 
 输入：
 
@@ -2377,7 +2377,7 @@ print(native_document["kind"], resource_root)
     resources. Copyable documents are in ``docs/api/examples/``.
     ```
 
-源码：`ALB/api/config.py:879`。
+源码：`ALB/api/config.py:898`。
 
 ### `ALB.load_simulation_config(path: 'str | Path') -> 'SimulationConfig'`
 
@@ -2679,7 +2679,7 @@ JSON5 文档、程序化配置或跨字段约束不合法时抛出的稳定异�
 
 预测-校正积分器的界面迭代在 max_iterations 内未收敛时发出的 UserWarning（0.4.7）。只在 on_nonconvergence="warn" 时、每次运行第一次不收敛的步发出一次；该步提交最后一次迭代，不收敛步数与最大残差记入 predictor_corrector_diagnostics。
 
-源码：`ALB/dynamics/predictor_corrector.py:106`。
+源码：`ALB/dynamics/predictor_corrector.py:111`。
 
 输入：
 
@@ -2703,7 +2703,7 @@ JSON5 文档、程序化配置或跨字段约束不合法时抛出的稳定异�
     metadata (``predictor_corrector_diagnostics``).
     ```
 
-源码：`ALB/dynamics/predictor_corrector.py:106`。
+源码：`ALB/dynamics/predictor_corrector.py:111`。
 
 ### `ALB.OperationCancelled(message: 'str' = 'operation cancelled', *, partial_result: 'object | None' = None) -> 'None'`
 
