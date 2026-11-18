@@ -5,7 +5,7 @@
 > **高级 API。** 控制器、阀和自适应阻尼的高级显式入口；LQG/ESO、重复控制、线性模型与降阶属于研究接口，未自动接入 BearingConfig。
 
 - 显式导出数：`16`
-- 源码合同摘要：`sha256:9a8f2cbeae32bfc4`
+- 源码合同摘要：`sha256:69a596be1346af3b`
 - 对应规则：中文语义元数据必须与源码参数、公开成员和英文 docstring 同步通过生成门禁。
 
 ## 安装
@@ -26,11 +26,11 @@ from ALB.control import ControllerBlock, ValveBlock, ALBLQGController, RCConfig,
 | --- | --- | --- | --- |
 | `ControllerBlock` | 类 | 把满足 ControllerProtocol 的原生控制器绑定到 ALB 的严格命令生命周期。 | `ALB/control/blocks.py:37` |
 | `ValveBlock` | 类 | 把满足 ServoValveProtocol 的阀模型绑定到严格评估生命周期。 | `ALB/control/blocks.py:90` |
-| `ALBLQGController` | 类 | 研究用转子—阀 LQG 控制器，可带 ESO 扰动观测支路；设计与离线回放接口未接入正式轴承控制模式。 | `ALB/control/lqg.py:34` |
+| `ALBLQGController` | 类 | 研究用转子—阀 LQG 控制器，可带 ESO 扰动观测支路；设计与离线回放接口未接入正式轴承控制模式。 | `ALB/control/lqg.py:40` |
 | `RCConfig` | 类 | 研究用重复控制参数；周期按 freq 与 dt 换算为整数样本数。 | `ALB/control/repetitive.py:22` |
 | `RepetitiveController` | 类 | 基于循环历史的实验性重复控制器，输入为归一化误差，输出受原生限幅保护。 | `ALB/control/repetitive.py:34` |
-| `TSLti` | 类 | 连续线性模型的显式生命周期包装器，沿用原生插值与首样本约定。 | `ALB/control/state_space.py:308` |
-| `TSDlti` | 类 | 连续模型离散化后的原生 DLTI 包装器，每次 evaluate 推进后发布输出。 | `ALB/control/state_space.py:326` |
+| `TSLti` | 类 | 连续线性模型的显式生命周期包装器，沿用原生插值与首样本约定。 | `ALB/control/state_space.py:344` |
+| `TSDlti` | 类 | 连续模型离散化后的原生 DLTI 包装器，每次 evaluate 推进后发布输出。 | `ALB/control/state_space.py:362` |
 | `second_order_servovalve` | 函数 | 用固有频率、阻尼比和可选延时构建单位增益二阶伺服阀。 | `ALB/control/valve.py:191` |
 | `balanced_truncation` | 函数 | 带 alpha 平移的研究用平衡截断；Gramian 计算需要可用的 Slycot 后端。 | `ALB/control/reduction_core.py:31` |
 | `modal_truncation_by_frequency` | 函数 | 按自然频率区间选择实 Schur 模态，沿用现有零直通项约定。 | `ALB/control/reduction_core.py:162` |
@@ -334,7 +334,7 @@ print(reduced["eigenvalues"])
 研究用转子—阀 LQG 控制器，可带 ESO 扰动观测支路；设计与离线回放接口未接入正式轴承控制模式。
 
 - 类别：`class`
-- 源码：`ALB/control/lqg.py:34`
+- 源码：`ALB/control/lqg.py:40`
 - 返回标注：`ALBLQGController`
 
 输入：
@@ -373,7 +373,7 @@ print(reduced["eigenvalues"])
 登记一组轴承执行与传感通道。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:122`
+- 源码：`ALB/control/lqg.py:128`
 - 返回标注：`未标注`
 
 输入：
@@ -401,7 +401,7 @@ print(reduced["eigenvalues"])
 登记正弦扰动输入的转子节点。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:132`
+- 源码：`ALB/control/lqg.py:138`
 - 返回标注：`未标注`
 
 输入：
@@ -424,7 +424,7 @@ print(reduced["eigenvalues"])
 在装配前估计转子、阀、输入输出和 ESO 状态数。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:175`
+- 源码：`ALB/control/lqg.py:181`
 - 返回标注：`未标注`
 
 输入：
@@ -448,7 +448,7 @@ print(reduced["eigenvalues"])
 读取装配及降阶后的物理与约化维度。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:224`
+- 源码：`ALB/control/lqg.py:230`
 - 返回标注：`未标注`
 
 输入：
@@ -469,7 +469,7 @@ print(reduced["eigenvalues"])
 装配转子、轴承、阀和可选扰动输入，并可先降阶转子。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:272`
+- 源码：`ALB/control/lqg.py:278`
 - 返回标注：`未标注`
 
 输入：
@@ -493,7 +493,7 @@ print(reduced["eigenvalues"])
 投影物理权重，求 LQR/LQE，按需降阶并 Tustin 离散。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:317`
+- 源码：`ALB/control/lqg.py:323`
 - 返回标注：`未标注`
 
 输入：
@@ -522,7 +522,7 @@ print(reduced["eigenvalues"])
 构建带执行、位移/速度传感和扰动通道的转子模型。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:361`
+- 源码：`ALB/control/lqg.py:367`
 - 返回标注：`未标注`
 
 输入：
@@ -543,7 +543,7 @@ print(reduced["eigenvalues"])
 按需降阶连续控制器并离散化，重置运行状态。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:608`
+- 源码：`ALB/control/lqg.py:621`
 - 返回标注：`未标注`
 
 输入：
@@ -575,7 +575,7 @@ print(reduced["eigenvalues"])
 校验并锁存一个输入样本，尚不推进状态。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:712`
+- 源码：`ALB/control/lqg.py:725`
 - 返回标注：`未标注`
 
 输入：
@@ -599,7 +599,7 @@ print(reduced["eigenvalues"])
 消费锁存输入并且只推进一次。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:733`
+- 源码：`ALB/control/lqg.py:746`
 - 返回标注：`未标注`
 
 输入：
@@ -620,7 +620,7 @@ print(reduced["eigenvalues"])
 读取已完成的控制指令，不推进状态。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:767`
+- 源码：`ALB/control/lqg.py:780`
 - 返回标注：`未标注`
 
 输入：
@@ -641,7 +641,7 @@ print(reduced["eigenvalues"])
 依次完成输入、评估及输出读取。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:777`
+- 源码：`ALB/control/lqg.py:790`
 - 返回标注：`未标注`
 
 输入：
@@ -665,7 +665,7 @@ print(reduced["eigenvalues"])
 读取当前严格生命周期状态。
 
 - 类别：`property`
-- 源码：`ALB/control/lqg.py:788`
+- 源码：`ALB/control/lqg.py:801`
 - 返回标注：`未标注`
 
 输入：
@@ -686,7 +686,7 @@ print(reduced["eigenvalues"])
 读取已经提交的时间、位移、原始/限幅指令及估计状态历史。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:796`
+- 源码：`ALB/control/lqg.py:809`
 - 返回标注：`未标注`
 
 输入：
@@ -712,7 +712,7 @@ print(reduced["eigenvalues"])
 保留历史占位接口，不计算误差指标。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:837`
+- 源码：`ALB/control/lqg.py:850`
 - 返回标注：`未标注`
 
 输入：
@@ -736,7 +736,7 @@ print(reduced["eigenvalues"])
 保留历史空持久化接口；GUI 使用独立 artifact writer。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:844`
+- 源码：`ALB/control/lqg.py:857`
 - 返回标注：`未标注`
 
 输入：
@@ -763,7 +763,7 @@ print(reduced["eigenvalues"])
 历史模态打印辅助接口，工作台不调用。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:852`
+- 源码：`ALB/control/lqg.py:865`
 - 返回标注：`未标注`
 
 输入：
@@ -784,7 +784,7 @@ print(reduced["eigenvalues"])
 打印当前控制器配置摘要。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:875`
+- 源码：`ALB/control/lqg.py:888`
 - 返回标注：`未标注`
 
 输入：
@@ -805,7 +805,7 @@ print(reduced["eigenvalues"])
 绘制转子原阶与指定降阶模型的通道响应。
 
 - 类别：`method`
-- 源码：`ALB/control/lqg.py:897`
+- 源码：`ALB/control/lqg.py:910`
 - 返回标注：`未标注`
 
 输入：
@@ -1077,7 +1077,7 @@ print(reduced["eigenvalues"])
 连续线性模型的显式生命周期包装器，沿用原生插值与首样本约定。
 
 - 类别：`class`
-- 源码：`ALB/control/state_space.py:308`
+- 源码：`ALB/control/state_space.py:344`
 - 返回标注：`TSLti`
 
 输入：
@@ -1104,7 +1104,7 @@ print(reduced["eigenvalues"])
 连续模型离散化后的原生 DLTI 包装器，每次 evaluate 推进后发布输出。
 
 - 类别：`class`
-- 源码：`ALB/control/state_space.py:326`
+- 源码：`ALB/control/state_space.py:362`
 - 返回标注：`TSDlti`
 
 输入：

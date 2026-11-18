@@ -13,7 +13,7 @@ from ALB.core.validation import (
     finite_real_vector,
     limit_signal as _limit_signal,
 )
-from .state_space import BaseLti, TSDlti
+from .state_space import BaseLti, TSDlti, _tf2ss
 
 # from ALB.infrastructure.logging import logger
 
@@ -263,7 +263,7 @@ def moog_servovalve(dt, delay=0, tw=1.5059e-8, zeta=0.0039795, tp3=0.0017924):
         tf0 = cl.tf(kp, [tw**2, 2 * tw * zeta, 1])
         tf1 = cl.tf(kp, [tp3, 1])
         tf2 = cl.series(tf0, tf1)
-        ss2 = cl.tf2ss(tf2)
+        ss2 = _tf2ss(tf2)
         lti = BaseLti(ss2, dt)
         sv = ServoValve2(lti, [])
         return sv
@@ -288,7 +288,7 @@ def moog_2nd_servovalve(
         num_pade, den_pade = cl.pade(delay, n=1)
         tf_delay = cl.tf(num_pade, den_pade)
         tf_final = cl.series(tf_final, tf_delay)
-    ss_final = cl.tf2ss(tf_final)
+    ss_final = _tf2ss(tf_final)
     lti = BaseLti(ss_final, dt)
     sv = ServoValve2(lti, [])
     return sv
@@ -315,7 +315,7 @@ def moog_servovalve_with_delay(
         tf_final = cl.series(tf0, tf1, tf_delay)
     else:
         tf_final = cl.series(tf0, tf1)
-    ss_final = cl.tf2ss(tf_final)
+    ss_final = _tf2ss(tf_final)
 
     lti = BaseLti(ss_final, dt)
     sv = ServoValve2(lti, [])

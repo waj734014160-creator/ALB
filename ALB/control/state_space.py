@@ -4,12 +4,48 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import scipy.linalg
+from control.exception import slycot_check
 from scipy import signal as ss
 
 from ALB.core.component import BaseSimpleModel
 from ALB.core.lifecycle import RuntimeLifecycle
 from ALB.core.validation import finite_real_array, finite_real_time
 from ALB.contracts.result_tree import DataFrameResult, SaveTreeNode
+
+
+def _require_slycot(feature):
+    """Raise ``ImportError`` when python-control cannot use its Slycot backend.
+
+    With ``method=None`` python-control uses Slycot when it is importable and
+    silently falls back to SciPy otherwise. The fallback is not numerically
+    neutral: SLICOT TD04AD balances the realization of a transfer function
+    with powers-of-ten state scaling, while ``scipy.signal.tf2ss`` returns the
+    unscaled controllable canonical form, and the Riccati solvers differ too.
+    The input-output behaviour is unchanged, but state histories, initial
+    states, state weights and process-noise covariances refer to different
+    coordinates, so LQG designs and the frozen references (generated with
+    Slycot) change without any error. ALB therefore requires Slycot on these
+    paths instead of accepting the silent fallback.
+    """
+
+    if not slycot_check():
+        raise ImportError(
+            f"{feature} requires the Slycot backend of python-control "
+            "(install slycot>=0.6.1, e.g. `pip install \"re-alb[control]\"`); "
+            "the SciPy fallback uses different state coordinates and would "
+            "silently change state-space realizations and LQG designs."
+        )
+
+
+def _tf2ss(system):
+    """Convert a python-control transfer function with SLICOT TD04AD.
+
+    The backend is pinned so the state coordinates of the realization do not
+    depend on which optional packages are installed (see ``_require_slycot``).
+    """
+
+    _require_slycot("Transfer-function to state-space conversion")
+    return cl.tf2ss(system, method="slycot")
 
 
 def _history_to_frame(history):
@@ -88,7 +124,7 @@ class BaseLti(BaseSimpleModel):
         super().__init__()
         # 1. Identify and convert the model to continuous state-space form.
         if isinstance(sys, cl.TransferFunction):
-            self.sys_c = cl.tf2ss(sys)
+            self.sys_c = _tf2ss(sys)
         elif isinstance(sys, cl.StateSpace):
             self.sys_c = sys
         else:
@@ -294,7 +330,7 @@ def get_space_matrix_from_sys(system):
     if isinstance(system, ss.TransferFunction):
         system = system.to_ss()
     elif isinstance(system, cl.TransferFunction):
-        system = cl.tf2ss(system)
+        system = _tf2ss(system)
     try:
         a = system.A
         b = system.B

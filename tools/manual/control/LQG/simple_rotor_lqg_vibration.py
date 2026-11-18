@@ -136,6 +136,10 @@ def _build_controller(config: SimpleRotorCaseConfig) -> ALBLQGController:
     controller.build_plant()
 
     dimensions = controller.get_built_dimensions()
+    # The valve states keep unit cost and unit process noise. They are the
+    # internal states of the SLICOT TD04AD realization pinned in
+    # ALB.control.valve, so these blocks only have a fixed meaning because
+    # that realization no longer depends on the installed backends.
     state_weight = np.eye(dimensions["n_nom_states_phys"])
     state_weight[0, 0] = 1.0e9
     state_weight[1, 1] = 1.0e9

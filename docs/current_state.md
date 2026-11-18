@@ -2,6 +2,18 @@
 
 参考来源：当前 Git 工作树、`pyproject.toml`、源码、版本验收报告和本次文档检查。
 
+## 2026-11-18 python-control 后端固定为 Slycot
+
+- 分支 `claude/slycot-deterministic-realization`，自 `a95ccf1` 新建。说明见[0.4.8 迁移说明](migrations/0.4.8.md)的“python-control 后端固定为 Slycot”。
+- 起因：Linux venv 没有装 Slycot，`control.tf2ss` 静默改用 SciPy。阀的内部状态与 Windows 相差 `diag(-1, -1000)`，单位阀状态权重因此代表另一种 LQG 设计。`test_simple_rotor_lqg_vibration` 在 Linux 上衰减为 84.52%，控制量长期饱和，测试失败。诊断记录在主工作树的 `tmp/lqg_platform_check_20261118/诊断报告.md`，该文件不在版本控制中。
+- 修改：`control`/`all` extra 加入 `slycot>=0.6.1`；`ALB.control` 的 `tf2ss` 与 LQG 的 `lqr`/`lqe` 固定 `method="slycot"`，缺 Slycot 时抛出 `ImportError`；新增 `tests/unit/control/test_slycot_backend.py`；重新生成 control namespace 参考，只有源码行号变化。
+- Linux 验证（Python 3.10.17，numpy 1.24.3，scipy 1.10.1，control 0.10.2，slycot 0.7.1，OpenBLAS）：
+  - 在 `tests/unit`、`tests/regression`、`tests/integration` 中，879 项通过，63 项失败，13 项报错。
+  - 把这 76 项在修改前的 `a95ccf1` 上重跑，结果完全相同，都是逐位冻结参考的舍入差异，或缺 torch、mkdocs。
+  - 控制相关的 68 个数组修改前后逐字节相同，其中包括 v9 生命周期、0.4.5 阀接口和简单转子 LQG 的结果。
+  - 四个文档生成器 `--check` 通过。
+- 未改动：冻结参考和阀的状态定义。如果改用显式物理阀状态（阀芯位移、速度），需要按 ADR-0007 单独立项，重新冻结两侧参考。
+
 ## 2026-11-09 版本 0.4.8
 
 - 包版本为 `re-alb 0.4.8`，开发分支为 `claude/alb-0.4.8`（自 `2ed2678` 新建）。分四次提交：

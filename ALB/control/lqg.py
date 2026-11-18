@@ -16,9 +16,15 @@ from ALB.core.lifecycle import RuntimeLifecycle
 from ALB.config import FuzzyPIDConfig, LQGConfig, PIDConfig
 from ALB.core.validation import finite_real_scalar, finite_real_vector, limit_signal
 from ALB.contracts.result_tree import DataFrameResult, SaveTreeNode
+from .state_space import _require_slycot
 from .valve import moog_servovalve
 
 from .reduction_core import alpha_shift, compute_modal_info, print_modal_table
+
+# Riccati backend for lqr/lqe. Pinned instead of python-control's implicit
+# Slycot-or-SciPy choice so the synthesis does not depend on which optional
+# packages are installed (see ALB.control.state_space._require_slycot).
+_RICCATI_METHOD = "slycot"
 
 class _BearingContent:
     __slots__ = ("_valve", "K", "C", "dxv", "act_node", "sensor_node")
@@ -483,10 +489,13 @@ class ALBLQGController(BaseSimpleModel):
 
     def _design_controller(self):
         """Design continuous-time controller matrices for the configured branch."""
+        _require_slycot("LQG controller synthesis")
         alpha_shift = 1e-5
         A_design = self.A_nom - alpha_shift * np.eye(self.A_nom.shape[0])
 
-        K_lqr, _, _ = lqr(A_design, self.B_nom, self.Q, self.R)
+        K_lqr, _, _ = lqr(
+            A_design, self.B_nom, self.Q, self.R, method=_RICCATI_METHOD
+        )
         self.K_lqr = K_lqr
 
         if self.eso_enable and self.B_d.shape[1] > 0:
@@ -520,7 +529,9 @@ class ALBLQGController(BaseSimpleModel):
 
         A_aug_design = A_aug - alpha_shift * np.eye(A_aug.shape[0])
         G_aug = np.eye(A_aug.shape[0])
-        L_kf, _, _ = lqe(A_aug_design, G_aug, C_aug, self.Qn, self.Rn)
+        L_kf, _, _ = lqe(
+            A_aug_design, G_aug, C_aug, self.Qn, self.Rn, method=_RICCATI_METHOD
+        )
 
         # Disturbance estimate feedback projected to actuator space.
         self.K_dob = pinv(self.B_nom) @ (self.B_d @ C_dist)
@@ -537,7 +548,9 @@ class ALBLQGController(BaseSimpleModel):
         """Build standard LQG branch without disturbance-state augmentation."""
         print("  [LQG] use standard full-order observer")
         G = np.eye(self.A_nom.shape[0])
-        L_kf, _, _ = lqe(A_design, G, self.C_nom, self.Qn, self.Rn)
+        L_kf, _, _ = lqe(
+            A_design, G, self.C_nom, self.Qn, self.Rn, method=_RICCATI_METHOD
+        )
 
         Ak = self.A_nom - self.B_nom @ self.K_lqr - L_kf @ self.C_nom
         Bk = L_kf
