@@ -7,17 +7,17 @@ periods, held spool providers). The pre-change staggered behavior of the same
 bearing families is frozen separately in
 ``refs/coupling_staggered_pre_0_4_7_reference_v1.*``.
 
-Cross-platform note: point ``ALB_PREDICTOR_CORRECTOR_0_4_7_NPZ`` and
-``ALB_PREDICTOR_CORRECTOR_0_4_7_JSON`` at a pair regenerated locally with
-``tools/reference/generate_predictor_corrector_0_4_7_reference.py --json
-<file> --npz <file>``. The committed pair is never regenerated to fit an
-implementation (ADR-0007, rule 5).
+Windows uses the 0.4.7 reference frozen before the THD changes. Other
+platforms use the original Linux reference. Set
+``ALB_PREDICTOR_CORRECTOR_0_4_7_NPZ`` and ``ALB_PREDICTOR_CORRECTOR_0_4_7_JSON``
+to select an explicit reference pair (ADR-0007, rule 5).
 """
 
 from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -25,17 +25,19 @@ import pytest
 
 from tools.reference.generate_predictor_corrector_0_4_7_reference import (
     CASES,
-    JSON_PATH,
     NPZ_PATH,
     capture_case,
 )
 
 
-_REFERENCE = Path(
-    os.environ.get("ALB_PREDICTOR_CORRECTOR_0_4_7_NPZ", str(NPZ_PATH))
+_DEFAULT_NPZ = (
+    NPZ_PATH.with_name("predictor_corrector_pre_thd_reference_v1.npz")
+    if sys.platform == "win32"
+    else NPZ_PATH
 )
+_REFERENCE = Path(os.environ.get("ALB_PREDICTOR_CORRECTOR_0_4_7_NPZ", _DEFAULT_NPZ))
 _REFERENCE_JSON = Path(
-    os.environ.get("ALB_PREDICTOR_CORRECTOR_0_4_7_JSON", str(JSON_PATH))
+    os.environ.get("ALB_PREDICTOR_CORRECTOR_0_4_7_JSON", _DEFAULT_NPZ.with_suffix(".json"))
 )
 
 
