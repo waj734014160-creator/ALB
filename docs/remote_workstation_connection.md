@@ -41,7 +41,7 @@
 
 本机 Clash Verge 已保存规则模式：`10.182.216.0/24` 通过指定 ZeroTier 网卡直连，ZeroTier 进程走 DIRECT，其余流量由“默认代理”组使用原节点。规则保存在全局扩展脚本 `profiles/Script.js`，重新激活订阅后已验证保留；原配置备份位于 Clash 配置目录下 `clash-verge-rev-backup/alb16_direct_20261108`。2026-11-08 的 64 MiB SCP 传输耗时 3.641 秒，含连接开销约 17.58 MiB/s，接收端 SHA-256 一致。
 
-64-core 工作站：
+新 64-core 工作站（用户称“新 64”）：
 
 - Hostname: `AMD64`
 - ZeroTier IP: `10.182.216.30`
@@ -55,6 +55,21 @@
 - 2026-05-12 已验证：ZeroTier `SSH 22`。
 - 2026-07-07 已验证 ALB 环境依赖：
   Python 3.10.17，`numpy==1.24.3`、`scipy==1.10.1`、`python-control==0.10.2`、`numba==0.58.1`、`scikit-fem==12.0.1`、`pandas==2.1.1`、`sklearn==1.6.1` 和 `torch==2.11.0+cu128` 可用。旧重建环境 `G:/GWJ/envs/ALB` 使用 `python-control==0.9.4`，已在 2026-07-07 确认无进程占用后删除。
+
+旧 64-core 工作站（用户称“旧 64”，2026-11-25 实机验证）：
+
+- Hostname: `DESKTOP-LA39MUL`
+- ZeroTier IP: `10.182.216.213`；与上面的新 64-core 工作站 `AMD64`（`10.182.216.30`）不是同一台机器。
+- Username: `desktop-la39mul\open`，本地管理员账户，也是控制台常驻会话的账户。
+- Local SSH key: `C:/Users/73401/.ssh/alb_64core_zt_10_182_216_213_ed25519`。公钥写在远程 `C:/ProgramData/ssh/administrators_authorized_keys`，权限只给 SYSTEM 和 Administrators，对该机所有管理员账户都有效。
+- 连接命令：`ssh -i C:/Users/73401/.ssh/alb_64core_zt_10_182_216_213_ed25519 open@10.182.216.213 hostname`
+- 远程 sshd：`OpenSSH_for_Windows_9.5`，SSH 默认 shell 为 `cmd`。
+- 硬件与系统：2 × Intel Xeon Platinum 8358，64 cores / 128 logical processors，约 256 GB RAM；Windows 10 专业版 19045；无 NVIDIA GPU。
+- 磁盘剩余（2026-11-25）：C 423 GB、D 236 GB、E 325 GB、F 391 GB、G 541 GB。D 盘总容量约 3.7 TB，已接近满载。
+- 未安装 PowerShell 7，远程命令只能用 Windows PowerShell 5.1（`powershell`）。写 runner 时注意下文“PowerShell runner 注意事项”中 5.1 的 `stderr` 问题。
+- Python：原只有 `F:/E/Python/python.exe`（3.9.12）；`python` 命令指向 WindowsApps 占位程序。2026-11-25 已把本机 ALB conda 环境原样拷到同一路径 `E:/Anaconda2023/envs/ALB/python.exe`（tar 包 SHA-256 两端一致；Python 3.10.17、numpy 1.24.3、scipy 1.10.1、torch 2.11.0+cu128（走 CPU）、numba 0.58.1、scikit-fem 12.0.1 导入通过）。未装 Anaconda 本体，也未装 ALB 可编辑包；计算任务用作业目录内的 ALB 源码快照并置于 PYTHONPATH 首位。
+- 该机与他人共用，2026-11-25 检查时有 Adams 进程在运行。安排计算前先采样他人占用。
+- 2026-11-25 已验证：ZeroTier `SSH 22`（密钥登录）。
 
 ## 连接检查
 
