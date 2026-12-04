@@ -27,7 +27,11 @@
                 restart_growth: 10.0,   // restart if defect > 10 x best defect
             },
             init: { warm_start: true }, // last converged field of the same pad
-            fallback: [                 // only after the primary stage fails
+            fallback: [                 // only after the primary stage fails; each starts from the best field
+                // 2026-11-09: deeper uncapped Anderson. Solves the recirculating-recess pads
+                // (node 12 pad 1, small supply) where every Picard relaxation diverges.
+                { method: "anderson", depth: 10, relax: 0.5, max_iter: 300,
+                  step_cap_ratio: null, restart_on_cap: false },
                 { method: "picard", relax: 0.3, max_iter: 150 },
             ],
             diagnostics: { record_force: true, eccentricity_warning: 0.9 },
