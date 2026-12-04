@@ -706,6 +706,25 @@ class ALBNN:
         or supplied through ``extra``/``config.extra_inputs`` for experimental
         contracts.
         """
+        row = self.input_row(uxy, uxyt, sxy, lambda_value, beta_nondim, lr,
+                             cq0, cq1, cq2, extra, nodim)
+        self._x = pd.DataFrame([row])
+
+    def input_row(
+        self,
+        uxy,
+        uxyt,
+        sxy,
+        lambda_value=None,
+        beta_nondim=None,
+        lr=None,
+        cq0=None,
+        cq1=None,
+        cq2=None,
+        extra=None,
+        nodim: bool = True,
+    ):
+        """Prepare one physical feature row without changing the last scalar input."""
         if not nodim:
             if self.config is None:
                 raise ValueError("Dimensional ALBNN input requires a config")
@@ -786,13 +805,16 @@ class ALBNN:
                 row[col] = float(config_extra[col])
             elif self.config is not None and hasattr(self.config, col):
                 row[col] = float(getattr(self.config, col))
-        self._x = pd.DataFrame([row])
+        return row
 
     def predict_nondim(self, x):
         """Predict nondimensional cartesian force for one or more input rows."""
         frame = self._model_frame(x)
-        x_scaled = torch.tensor(
-            self.scaler_X.transform(frame), dtype=torch.float32
+        parameter = next(self.model.parameters(), None)
+        x_scaled = torch.as_tensor(
+            self.scaler_X.transform(frame),
+            dtype=parameter.dtype if parameter is not None else torch.float32,
+            device=parameter.device if parameter is not None else "cpu",
         )
         self.model.eval()
         with torch.no_grad():
@@ -893,7 +915,7 @@ class ALBNNC4Canonical:
         )
         self._x = self.base_model._x.copy()
 
-    def predict_nondim(self, x):
+    def predict_nondim(self, x, *, combined_forward=False):
         """Predict C4 force, blending adjacent rotations near each half-axis.
 
         Scalars remain unchanged and all present ``(e, v, s)`` pairs rotate
@@ -935,8 +957,15 @@ class ALBNNC4Canonical:
                 canonical.iloc[positions, canonical.columns.get_loc(x_col)] = right_x
                 canonical.iloc[positions, canonical.columns.get_loc(y_col)] = right_y
                 secondary[x_col], secondary[y_col] = _c4_rotate_pair_to_canonical(pair_x, pair_y, left)
-        force = c4_restore_albnn_force(self.base_model.predict_nondim(canonical), steps)
-        force_left = c4_restore_albnn_force(self.base_model.predict_nondim(secondary), left)
+        if combined_forward:
+            chart_rows = pd.concat([canonical, secondary], ignore_index=True)
+            prediction = self.base_model.predict_nondim(chart_rows)
+            primary_force, secondary_force = np.split(prediction, [len(canonical)])
+        else:
+            primary_force = self.base_model.predict_nondim(canonical)
+            secondary_force = self.base_model.predict_nondim(secondary)
+        force = c4_restore_albnn_force(primary_force, steps)
+        force_left = c4_restore_albnn_force(secondary_force, left)
         t = np.clip((phi[in_band] + delta) / (2.0 * delta), 0.0, 1.0)
         sigma = (t**3 * (10.0 - 15.0 * t + 6.0 * t**2))[:, None]
         force[in_band] = (1.0 - sigma) * force_left + sigma * force[in_band]

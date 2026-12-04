@@ -692,13 +692,16 @@ def _build_runtime(config: BearingConfig) -> object:
                 c4_blend_ratio=package.get("c4_blend_ratio"),
             )
             external = runtime.get("spool_mode", "fixed") == "external"
-            return SurrogateBearingRuntime(
+            bearing = SurrogateBearingRuntime(
                 model,
                 unit_system=config.unit_system,
                 node_link=config.spec.get("node"),
                 external_spool=external,
                 fixed_spool=runtime.get("spool", (0.0, 0.0)),
             )
+            base = getattr(model, "base_model", model)
+            bearing._batch_artifacts = getattr(base, "batch_artifacts", None)
+            return bearing
         raise AssertionError(f"unhandled bearing family: {config.family}")
     except BuildError:
         raise

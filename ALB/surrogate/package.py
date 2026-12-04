@@ -427,6 +427,10 @@ def load_albnn_package(
         feature_set=metadata.get("feature_set", "default"),
         target_output=metadata.get("target_output", "cartesian"),
     )
+    model.batch_artifacts = tuple(
+        package.manifest["artifacts"][role]["sha256"]
+        for role in ("model", "input_scaler", "output_scaler", "metadata")
+    )
     if resolved == "c4":
         return ALBNNC4Canonical(
             model,

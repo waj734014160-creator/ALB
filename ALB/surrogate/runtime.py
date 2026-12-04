@@ -41,6 +41,9 @@ class SurrogateBearingRuntime:
         fixed_spool: object = (0.0, 0.0),
     ) -> None:
         self._model = model
+        # Only the native builder owns freshly loaded, digest-validated artifacts.
+        # Caller-owned models can have edited weights or refitted scalers.
+        self._batch_artifacts = None
         self.unit_system = UnitSystem.coerce(unit_system)
         self.node_link = node_link
         self.input_dto_type = (
@@ -110,6 +113,13 @@ class SurrogateBearingRuntime:
     def evaluate(self) -> None:
         """Run exactly one restricted package inference."""
 
+        self._evaluate_force(None)
+
+    def commit_force(self, force: FloatArray) -> None:
+        """Publish a batched force for the currently latched input exactly once."""
+        self._evaluate_force(force)
+
+    def _evaluate_force(self, prepared_force: FloatArray | None) -> None:
         dto = self._pending
         try:
             with self._lifecycle.evaluation():
@@ -125,14 +135,11 @@ class SurrogateBearingRuntime:
                     else self._fixed_spool
                 )
                 nodim = self.unit_system is UnitSystem.NONDIMENSIONAL
-                self._model.input(
-                    bearing.displacement,
-                    bearing.velocity,
-                    spool,
-                    nodim=nodim,
-                )
+                if prepared_force is None:
+                    self._model.input(bearing.displacement, bearing.velocity, spool, nodim=nodim)
+                    prepared_force = self._model.output(nodim=nodim)
                 force = finite_real_array(
-                    self._model.output(nodim=nodim),
+                    prepared_force,
                     "surrogate force",
                 ).reshape(-1)
                 if force.shape != (2,):
@@ -223,6 +230,61 @@ class SurrogateBearingRuntime:
         if force.shape != (2,):
             raise ValueError("packaged surrogate force must contain two values")
         return force
+
+    def prepare_force(self, dto: Any):
+        """Return a pure ForceRequest, or None for a custom scalar-only model."""
+        from ALB.dynamics.force_batch import ForceRequest
+        from .inference import ALBNN, ALBNNC4Canonical
+
+        model = self._model
+        base = model.base_model if isinstance(model, ALBNNC4Canonical) else model
+        if type(base) is not ALBNN:
+            return None
+        if not isinstance(dto, self.input_dto_type):
+            raise TypeError("surrogate batch input has the wrong DTO type")
+        port = dto.bearing if isinstance(dto, DirectSpoolBearingInput) else dto
+        if port.unit_system is not self.unit_system:
+            raise ValueError("surrogate input unit_system does not match runtime")
+        spool = dto.spool.spool if isinstance(dto, DirectSpoolBearingInput) else self._fixed_spool
+        nodim = self.unit_system is UnitSystem.NONDIMENSIONAL
+        row = base.input_row(port.displacement, port.velocity, spool, nodim=nodim)
+        parameters = next(base.model.parameters())
+        artifacts = self._batch_artifacts or (id(base.model), id(base.scaler_X), id(base.scaler_y))
+        key = (type(model), artifacts, base.use_augment, base.feature_set,
+               tuple(base.input_cols), tuple(base.output_cols), base.target_output,
+               parameters.dtype, parameters.device, getattr(model, "blend_ratio", None))
+        return ForceRequest(key, self._predict_rows, (row, 1.0 if nodim else model.force_scale))
+
+    @staticmethod
+    def probe_force_batch(ports) -> FloatArray:
+        """Probe ordered (runtime, DTO) pairs without consuming lifecycle inputs.
+
+        Compatible package rows share a forward pass. Each force is returned
+        in its own bearing units. Empty input returns an array of shape (0, 2).
+        """
+        from ALB.dynamics.force_batch import drive_one, endpoint_forces
+
+        def probe(runtime, dto):
+            if runtime.lifecycle_state is not LifecycleState.READY:
+                raise RuntimeError("surrogate must be ready before a batch probe")
+            request = runtime.prepare_force(dto)
+            return runtime.probe_force(dto) if request is None else (yield request)
+
+        forces = drive_one(endpoint_forces([probe(runtime, dto) for runtime, dto in ports]))
+        return np.asarray(forces, dtype=float).reshape(-1, 2)
+
+    def _predict_rows(self, rows):
+        import pandas as pd
+        from .inference import ALBNNC4Canonical
+
+        records, scales = zip(*rows)
+        inputs = pd.DataFrame.from_records(records)
+        model = self._model
+        if isinstance(model, ALBNNC4Canonical):
+            force = model.predict_nondim(inputs, combined_forward=True)
+        else:
+            force = model.predict_nondim(inputs)
+        return force * np.asarray(scales)[:, None]
 
     def checkpoint(self) -> RuntimeCheckpoint:
         """Return an opaque token of the committed lifecycle state (0.4.7).
