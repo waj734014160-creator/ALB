@@ -79,6 +79,7 @@ import warnings
 
 import numpy as np
 import numpy.typing as npt
+from ALB.dynamics.force_batch import drive_one, endpoint_forces
 from ALB.core.numerics.acceleration import (
     IQNILSAccelerator as IQNILSAccelerator,
     IQN_COLUMN_TOLERANCE as IQN_COLUMN_TOLERANCE,
@@ -552,6 +553,10 @@ class _BearingTrial:
     ) -> FloatArray:
         """Return the rotor-domain trial force at ``context.time``."""
 
+        return drive_one(self.force_port(displacement, velocity, context, batch=False))
+
+    def force_port(self, displacement, velocity, context, *, batch):
+        """Prepare a local trial, optionally suspend for inference, then convert units."""
         from ALB.contracts import (
             BearingOutput,
             DirectSpoolBearingInput,
@@ -571,15 +576,12 @@ class _BearingTrial:
         )
         self.trials += 1
         if self.mode == "probe":
-            if spool is None:
-                force = self.bearing.probe_force(local_input)
-            else:
-                force = self.bearing.probe_force(
-                    DirectSpoolBearingInput(
-                        local_input,
-                        ValveOutput(spool, local_input.time, UnitSystem.NONDIMENSIONAL),
-                    )
-                )
+            dto = local_input if spool is None else DirectSpoolBearingInput(
+                local_input, ValveOutput(spool, local_input.time, UnitSystem.NONDIMENSIONAL)
+            )
+            prepare = getattr(self.bearing, "prepare_force", None) if batch else None
+            request = prepare(dto) if prepare is not None else None
+            force = self.bearing.probe_force(dto) if request is None else (yield request)
             return self._rotor_force(force, local_input.time)
         dto: Any = local_input
         if spool is not None:
@@ -682,6 +684,7 @@ class PredictorCorrectorCouplingIntegrator:
     # -- helpers ------------------------------------------------------------
 
     def _reset_counters(self) -> None:
+        self.last_trial_residual = self.last_trial_tolerance = 0.0
         self.steps = 0
         self.trial_iterations = 0
         self.commits = 0
@@ -762,6 +765,29 @@ class PredictorCorrectorCouplingIntegrator:
         self.commits += 1
         return committed
 
+    def _batch_commit(self, state, commit_port):
+        ports = [commit_port(i, *self._kinematics(state, i)) for i in range(len(self.trials))]
+        forces = np.vstack((yield from endpoint_forces(ports)))
+        if not np.isfinite(forces).all():
+            raise FloatingPointError("predictor_corrector committed a non-finite bearing force")
+        for trial in self.trials:
+            trial.sample_committed_spool()
+        self.commits += 1
+        return forces
+
+    def _batch_trial(self, state, context, iteration):
+        ports = [trial.force_port(*self._kinematics(state, i), context, batch=True)
+                 for i, trial in enumerate(self.trials)]
+        try:
+            forces = np.concatenate((yield from endpoint_forces(ports)))
+        except Exception as exc:
+            raise CouplingTrialError(
+                f"predictor_corrector trial {iteration} failed at time {context.time!r}: {exc}"
+            ) from exc
+        if not np.isfinite(forces).all():
+            raise FloatingPointError("predictor_corrector trial produced a non-finite bearing force")
+        return forces
+
     def _trial_forces(self, state: FloatArray, context: Any, iteration: int) -> FloatArray:
         forces = []
         for index, trial in enumerate(self.trials):
@@ -794,6 +820,10 @@ class PredictorCorrectorCouplingIntegrator:
         Returns the committed bearing forces with shape ``(n, 2)``.
         """
 
+        return drive_one(self.reset_requests(initial_time, commit_bearing))
+
+    def reset_requests(self, initial_time, commit_bearing, *, commit_port=None):
+        """Initialize forces using scalar commits or cooperative bearing ports."""
         state = np.asarray(self.rotor.current_state(), dtype=float).reshape(-1).copy()
         self._state = state
         self._previous_forces = None
@@ -803,7 +833,10 @@ class PredictorCorrectorCouplingIntegrator:
             trial.held_spool = None
             trial.trials = 0
         _, load_vector = self._load_force(float(initial_time))
-        forces = self._commit_forces(state, commit_bearing)
+        if commit_port is None:
+            forces = self._commit_forces(state, commit_bearing)
+        else:
+            forces = yield from self._batch_commit(state, commit_port)
         self._forces = forces.reshape(-1).copy()
         self._global_force = load_vector + self._bearing_map @ self._forces
         return forces
@@ -831,6 +864,15 @@ class PredictorCorrectorCouplingIntegrator:
         at the committed time; the rotor itself is committed by the caller.
         """
 
+        return drive_one(self.advance_requests(context, commit_bearing))
+
+    def advance_requests(self, context, commit_bearing, *, commit_port=None):
+        """Advance the same iteration, yielding groups of pure force requests.
+
+        A batch owner supplies a commit_port(index, displacement, velocity)
+        generator. It samples the actual controls once, yields a ForceRequest
+        when compatible, and returns the final rotor-domain force after commit.
+        """
         if self._state is None or self._forces is None or self._global_force is None:
             raise RuntimeError("predictor_corrector integrator has not been reset")
         options = self.options
@@ -851,7 +893,10 @@ class PredictorCorrectorCouplingIntegrator:
             accelerator.begin_step()
             while True:
                 state = self._propagate(load_vector + self._bearing_map @ guess)
-                trial_force = self._trial_forces(state, context, iterations)
+                if commit_port is None:
+                    trial_force = self._trial_forces(state, context, iterations)
+                else:
+                    trial_force = yield from self._batch_trial(state, context, iterations)
                 iterations += 1
                 residual = trial_force - guess
                 norm = _inf_norm(residual)
@@ -887,6 +932,8 @@ class PredictorCorrectorCouplingIntegrator:
             self.trial_iterations += iterations
             self.iteration_histogram[iterations] += 1
         final_residual = _inf_norm(residual)
+        self.last_trial_residual = final_residual
+        self.last_trial_tolerance = options.rtol * max(_inf_norm(trial_force), reference) + options.atol
         self.max_final_residual = max(self.max_final_residual, final_residual)
         if not converged:
             message = (
@@ -912,7 +959,10 @@ class PredictorCorrectorCouplingIntegrator:
                 )
         corrector = trial_force
         next_state = self._propagate(load_vector + self._bearing_map @ corrector)
-        committed = self._commit_forces(next_state, commit_bearing)
+        if commit_port is None:
+            committed = self._commit_forces(next_state, commit_bearing)
+        else:
+            committed = yield from self._batch_commit(next_state, commit_port)
         flat = committed.reshape(-1).copy()
         self.max_consistency_residual = max(
             self.max_consistency_residual,

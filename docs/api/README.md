@@ -36,6 +36,14 @@ namespace 面向高级开发和内部装配，其模块边界见
 [`docs/alb_package_overview.md`](../alb_package_overview.md) 和
 [`docs/interface_architecture.md`](../interface_architecture.md)。
 
+## 双端和多工况批量求力
+
+单工况使用 `ALB.build_simulation(config).run(batch_forces=True)`。多工况使用 `ALB.run_simulation_batch(configs, batch_size=64)`，返回顺序与输入一致。每个工况沿用自己配置的时间网格、校正策略、控制器和历史记录。需要迭代失败即停止该轨迹时，设置 `on_nonconvergence="raise"`。返回的 `SimulationError` 通过 `partial_result` 提供最后保留的历史，通过 `__cause__` 提供失败原因。完整示例收录于[根公开 API](public_api_reference.md)。
+
+自定义轴承接入预测—校正器时，可以在运行时实现 `prepare_force(dto)`，返回具有相容性键、批量求值函数和该行输入的 `ForceRequest`。批量求值函数接收同组的输入列表，返回形状为 `(n, 2)` 的轴承本地单位力。提交时积分器调用 `input(dto)` 和 `commit_force(force)`，随后按原协议读取 `output()`。试算只请求力，无批量接口的运行时沿用探测或检查点恢复协议。
+
+单独求取一组已装配的无热记忆代理轴承力时，可调用 `SurrogateBearingRuntime.probe_force_batch([(runtime, dto), ...])`，每行返回该轴承单位系下的两个分量。
+
 ## 自动跟踪原理
 
 公开 API 生成器直接导入当前工作树的 `ALB`，以 `ALB.__all__` 为事实来源，并

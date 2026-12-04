@@ -85,6 +85,11 @@
       "title": "读取编辑器字段说明和展开配置",
       "description": "字段说明来自包内同一份配置定义；展开 JSON5 不构造转子或数值模型，也不调整请求步长。导出原生配置时移除编辑器专用的 source 和 resource_root。完整语义校验仍由配置构造器负责。",
       "code": "import ALB\n\nschema = ALB.get_configuration_schema(\"bearing\")\nprint(schema[\"groups\"].keys())\ndocument = ALB.read_configuration_document(\"configs/paper_alb.json5\")\nresource_root = document[\"resource_root\"]\nnative_document = {key: value for key, value in document.items()\n                   if key not in {\"source\", \"resource_root\"}}\nprint(native_document[\"kind\"], resource_root)"
+    },
+    "simulation_batch": {
+      "title": "预测—校正双端与多工况批量求力",
+      "description": "每份配置使用自己的转子、阀和记录器。严格收敛工况在预测—校正选项中设置 on_nonconvergence='raise'。",
+      "code": "import ALB\n\ndef config(path):\n    return ALB.load_simulation_config(path)\n\nsingle = ALB.build_simulation(config(\"pc_case_a.json5\")).run(batch_forces=True)\nrows = ALB.run_simulation_batch(\n    [config(\"pc_case_a.json5\"), config(\"pc_case_b.json5\")], batch_size=16\n)\nfor index, row in enumerate(rows):\n    if isinstance(row, ALB.SimulationError):\n        print(index, row.__cause__, row.partial_result)\n    else:\n        print(index, row.time[-1], row.bearing_force[-1])"
     }
   },
   "symbols": {
@@ -586,7 +591,8 @@
       "examples": [
         "simulation_from_file",
         "simulation_programmatic",
-        "operation_cancellation"
+        "operation_cancellation",
+        "simulation_batch"
       ],
       "raises": [
         {
@@ -615,7 +621,8 @@
           "summary": "执行一次耦合仿真，并按 HistoryPolicy 保留真实提交快照。",
           "returns": "成功时返回完整 SimulationResult。",
           "parameters": {
-            "cancellation_requested": "可选无参数布尔回调，在初始化前和每个完整物理步之间检查。返回 True 时抛出 OperationCancelled，partial_result 和 latest_result 保留已提交历史；初始化前取消返回空历史。"
+            "cancellation_requested": "可选无参数布尔回调，在初始化前和每个完整物理步之间检查。返回 True 时抛出 OperationCancelled，partial_result 和 latest_result 保留已提交历史；初始化前取消返回空历史。",
+            "batch_forces": "默认 False。预测—校正积分器可设为 True 以合并相容轴承的试算和提交求力，保留原生命周期和历史记录。"
           },
           "raises": [
             {
@@ -927,6 +934,23 @@
       ],
       "examples": [
         "configuration_editor"
+      ]
+    },
+    "run_simulation_batch": {
+      "summary": "同时推进多个工况，只合并相容的无热记忆代理轴承求力。每个工况分别控制时间步、阀状态和校正退出条件。",
+      "returns": "按输入顺序返回列表，每项为 SimulationResult 或 SimulationError。异常的 partial_result 保存已经提交且按历史策略保留的状态，__cause__ 保存原始异常，构建阶段失败时可能没有历史。",
+      "parameters": {
+        "configs": "各工况的 SimulationConfig 序列，支持不同时间步、积分器和步数。",
+        "batch_size": "同时推进的工况数上限，正整数，默认 64。"
+      },
+      "examples": [
+        "simulation_batch"
+      ],
+      "raises": [
+        {
+          "type": "ValueError",
+          "when": "batch_size 不是正整数。"
+        }
       ]
     }
   }

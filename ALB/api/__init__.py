@@ -27,6 +27,7 @@ from .simulation import (
     RotorBearingSimulation,
     SimulationConfig,
     build_simulation,
+    run_simulation_batch,
     load_simulation_config,
     simulation_from_file,
 )
@@ -59,6 +60,7 @@ __all__ = [
     "bearing_from_file",
     "build_bearing",
     "build_simulation",
+    "run_simulation_batch",
     "load_bearing_config",
     "load_simulation_config",
     "get_configuration_schema",

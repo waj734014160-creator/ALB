@@ -4,6 +4,7 @@ from typing import Any
 from uuid import uuid4
 
 import numpy as np
+from ALB.dynamics.force_batch import drive_one
 from ALB.core.lifecycle import LifecycleState
 from ALB.core.diagnostics import sanitize_exception_message
 from ALB.contracts import (
@@ -445,6 +446,13 @@ class _RotorBearingStepRuntime:
     ) -> tuple[np.ndarray, dict[str, object] | None]:
         """Evaluate one formally bound bearing runtime."""
 
+        return drive_one(_RotorBearingStepRuntime._bearing_port(
+            binding, displacement, velocity, context, batch=False
+        ))
+
+    @staticmethod
+    def _bearing_port(binding, displacement, velocity, context, *, batch):
+        """Sample controls, compute the local force, and publish the ordinary DTO."""
         bearing = binding.bearing
         if (
             isinstance(bearing, BearingRuntimeProtocol)
@@ -508,8 +516,14 @@ class _RotorBearingStepRuntime:
                 raise ValueError(
                     "bearing input unit_system must match the runtime"
                 )
+            prepare = getattr(bearing, "prepare_force", None) if batch else None
+            request = prepare(dto) if prepare is not None else None
+            force = (yield request) if request is not None else None
             bearing.input(dto)
-            bearing.evaluate()
+            if request is None:
+                bearing.evaluate()
+            else:
+                bearing.commit_force(force)
             output = bearing.output()
             if not isinstance(output, BearingOutput):
                 raise TypeError("native bearing output must be BearingOutput")
@@ -545,6 +559,9 @@ class _RotorBearingStepRuntime:
         raise TypeError("binding bearing must satisfy BearingRuntimeProtocol")
 
     def _reset_for_owner(self) -> None:
+        return drive_one(self._reset_requests(batch=False))
+
+    def _reset_requests(self, *, batch):
         self._invalidate_runtime()
         try:
             self._begin_recorder_if_needed()
@@ -588,7 +605,7 @@ class _RotorBearingStepRuntime:
             if self._integrator == "ros2":
                 self._reset_ros2(initial_time)
             elif self._integrator == "predictor_corrector":
-                self._reset_predictor_corrector(initial_time)
+                yield from self._reset_predictor_corrector(initial_time, batch=batch)
             else:
                 self._forcef0 = []
                 adapter_metadata = []
@@ -684,6 +701,10 @@ class _RotorBearingStepRuntime:
     def advance(self, context: StepContext, **kwargs) -> ResultBundle:
         """Advance one coupled physical step and commit it exactly once."""
 
+        return drive_one(self.advance_requests(context, batch=False))
+
+    def advance_requests(self, context: StepContext, *, batch):
+        """Advance a step through the existing commit, recorder and failure boundaries."""
         self._require_valid("advancing")
         if self._run_closed:
             raise RuntimeError("coupling run is closed")
@@ -701,7 +722,7 @@ class _RotorBearingStepRuntime:
                 if self._integrator == "ros2":
                     candidate = self._advance_ros2(context)
                 elif self._integrator == "predictor_corrector":
-                    candidate = self._advance_predictor_corrector(context)
+                    candidate = yield from self._advance_predictor_corrector(context, batch=batch)
                 else:
                     candidate = self._advance_staggered(context)
                 if self._dependencies.recorder is not None:
@@ -835,7 +856,17 @@ class _RotorBearingStepRuntime:
             unit_adapters=self._adapter_metadata,
         )
 
-    def _reset_predictor_corrector(self, initial_time: float) -> None:
+    def _pc_commit_port(self, context, metadata_by_index):
+        def port(index, displacement, velocity):
+            force, metadata = yield from self._bearing_port(
+                self.bindings[index], displacement, velocity, context, batch=True
+            )
+            if metadata is not None:
+                metadata_by_index[index] = metadata
+            return force
+        return port
+
+    def _reset_predictor_corrector(self, initial_time: float, *, batch):
         """Build the predictor-corrector integrator and commit step zero.
 
         Step-zero forces are committed through the same lifecycle path as the
@@ -862,17 +893,17 @@ class _RotorBearingStepRuntime:
         )
         metadata_by_index: dict[int, dict[str, object]] = {}
         self._forcef0 = np.array(
-            self._pc.reset(
-                initial_time,
-                self._ros2_commit_bearing(context, metadata_by_index),
-            )
+            (yield from self._pc.reset_requests(
+                initial_time, self._ros2_commit_bearing(context, metadata_by_index),
+                commit_port=self._pc_commit_port(context, metadata_by_index) if batch else None,
+            ))
         )
         self._adapter_metadata = self._ros2_adapter_metadata(
             context,
             metadata_by_index,
         )
 
-    def _advance_predictor_corrector(self, context: StepContext) -> ResultBundle:
+    def _advance_predictor_corrector(self, context: StepContext, *, batch):
         """Advance one predictor-corrector step and build the step snapshot.
 
         Bearings are trialled from their committed state (probe or
@@ -885,9 +916,9 @@ class _RotorBearingStepRuntime:
         ts = context.time
         self._ts = ts
         metadata_by_index: dict[int, dict[str, object]] = {}
-        rotor_state, bearing_forces, load_forces, global_force = self._pc.advance(
-            context,
-            self._ros2_commit_bearing(context, metadata_by_index),
+        rotor_state, bearing_forces, load_forces, global_force = yield from self._pc.advance_requests(
+            context, self._ros2_commit_bearing(context, metadata_by_index),
+            commit_port=self._pc_commit_port(context, metadata_by_index) if batch else None,
         )
         self.rotor._commit_integrated_state(ts, rotor_state, global_force)
         self._rp = _validate_coupled_rotor_output(

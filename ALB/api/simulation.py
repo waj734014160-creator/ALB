@@ -14,6 +14,7 @@ from uuid import uuid4
 
 import numpy as np
 
+from ALB.dynamics.force_batch import drive_force_batch, drive_one
 from ALB.contracts import (
     BearingUnitAdapterProtocol,
     BearingRuntimeProtocol,
@@ -948,8 +949,11 @@ class RotorBearingSimulation:
                 )
         return coupling
 
-    def run(self, *, cancellation_requested: Callable[[], bool] | None = None) -> SimulationResult:
+    def run(self, *, batch_forces: bool = False, cancellation_requested: Callable[[], bool] | None = None) -> SimulationResult:
         """Run once and retain every policy-selected committed snapshot.
+
+        With ``batch_forces=True``, compatible memoryless bearing ports share
+        inference during predictor-corrector trials and final commits.
 
         A post-commit failure never repeats physics or advances another step.
         The raised ``SimulationError`` includes the committed output hidden by
@@ -962,6 +966,10 @@ class RotorBearingSimulation:
         is never interrupted and a cancelled session remains one-shot.
         """
 
+        return drive_one(self._run_requests(batch_forces, cancellation_requested))
+
+    def _run_requests(self, batch_forces, cancellation_requested=None):
+        """Shared physical integration, history, cancellation and failure handling."""
         if self._has_run:
             raise SimulationError(
                 "simulation instances are one-shot; build a new simulation "
@@ -1251,7 +1259,10 @@ class RotorBearingSimulation:
                 failure_phase = "cancelled"
                 raise OperationCancelled()
             failure_phase = "reset"
-            coupling._reset_for_owner()
+            if batch_forces:
+                yield from coupling._reset_requests(batch=True)
+            else:
+                coupling._reset_for_owner()
             last_snapshot = coupling.output()
             last_index = 0
             committed_steps = 1
@@ -1270,7 +1281,10 @@ class RotorBearingSimulation:
                     UnitSystem.DIMENSIONAL,
                 )
                 failure_phase = "advance"
-                last_snapshot = coupling.advance(context)
+                if batch_forces:
+                    last_snapshot = yield from coupling.advance_requests(context, batch=True)
+                else:
+                    last_snapshot = coupling.advance(context)
                 last_index = step_index
                 committed_steps += 1
                 failure_phase = "history_snapshot"
@@ -1847,6 +1861,52 @@ def build_simulation(config: SimulationConfig) -> RotorBearingSimulation:
     return RotorBearingSimulation(config)
 
 
+def run_simulation_batch(configs: Sequence[SimulationConfig], *, batch_size: int = 64
+                         ) -> list[SimulationResult | SimulationError]:
+    """Run independent simulations, sharing compatible predictor-corrector force requests.
+
+    Results retain input order. A failed row returns a SimulationError whose
+    partial_result contains the last committed history when available. Limits,
+    warning policies, controllers and time grids belong to the individual config.
+    A shared mutable rotor, provider or recorder is used sequentially.
+    """
+    from numbers import Integral
+
+    if isinstance(batch_size, bool) or not isinstance(batch_size, Integral) or batch_size < 1:
+        raise ValueError("batch_size must be a positive integer")
+
+    def integrate(config):
+        try:
+            simulation = build_simulation(config)
+            return (yield from simulation._run_requests(True))
+        except SimulationError:
+            raise
+        except Exception as exc:
+            raise SimulationError(f"simulation setup failed: {exc}") from exc
+
+    results = []
+    flows = []
+    owners = set()
+    for config in configs:
+        resources = set()
+        if isinstance(config, SimulationConfig):
+            resources.add(id(config.rotor))
+            resources.update(id(m.spool_provider) for m in config.mounts if m.spool_provider is not None)
+            if config.dependencies is not None:
+                deps = config.dependencies
+                resources.update(id(item) for item in (deps.recorder, *deps.observers) if item is not None)
+            if config.history.directory is not None:
+                resources.add(config.history.directory)
+        if len(flows) == batch_size or resources & owners:
+            results.extend(drive_force_batch(flows))
+            flows.clear()
+            owners.clear()
+        flows.append(integrate(config))
+        owners.update(resources)
+    results.extend(drive_force_batch(flows))
+    return results
+
+
 def simulation_from_file(path: str | Path) -> RotorBearingSimulation:
     """Load one strict simulation JSON5 document and build a fresh runtime.
 
@@ -1875,6 +1935,7 @@ __all__ = [
     "RotorBearingSimulation",
     "SimulationConfig",
     "build_simulation",
+    "run_simulation_batch",
     "load_simulation_config",
     "simulation_from_file",
 ]

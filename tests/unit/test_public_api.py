@@ -34,6 +34,7 @@ def test_package_root_exports_only_friendly_api():
         "bearing_from_file",
         "build_bearing",
         "build_simulation",
+        "run_simulation_batch",
         "get_configuration_schema",
         "load_bearing_config",
         "load_simulation_config",
